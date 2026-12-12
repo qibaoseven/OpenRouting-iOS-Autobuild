@@ -30,14 +30,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # apt is fast enough on its own, so only the compiler cache is worth
+      # carrying between runs.
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-linux-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-
+
       - name: Install Qt 6
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qt6-base-dev qt6-base-dev-tools
+          sudo apt-get install -y -qq qt6-base-dev qt6-base-dev-tools ccache
+          ccache --max-size=2G
+          ccache --zero-stats || true
 
       - name: Configure
         working-directory: upstream
-        run: qmake6 freeRouting.pro || qmake freeRouting.pro
+        run: qmake6 CONFIG+=ccache freeRouting.pro || qmake CONFIG+=ccache freeRouting.pro
 
       - name: Build
         working-directory: upstream

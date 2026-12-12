@@ -10,6 +10,7 @@ namespace progress {
 namespace {
 
 bool g_enabled = false;
+EventHandler g_handler;
 std::chrono::steady_clock::time_point g_start = std::chrono::steady_clock::now();
 
 std::string escape(const char* text)
@@ -56,6 +57,11 @@ std::string escape(const char* text)
 
 } // namespace
 
+void set_handler(EventHandler handler)
+{
+    g_handler = std::move(handler);
+}
+
 void enable(bool on)
 {
     g_enabled = on;
@@ -74,6 +80,8 @@ void reset_clock()
 void report(const char* event, const char* stage, int pass_no, int total, int unrouted,
     const char* message)
 {
+    if (g_handler)
+        g_handler(event, stage, pass_no, total, unrouted, message);
     if (!g_enabled)
         return;
     const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_start).count();

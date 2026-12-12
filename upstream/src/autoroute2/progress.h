@@ -21,9 +21,18 @@
  */
 
 #include <cstdint>
+#include <functional>
 
 namespace autoroute2 {
 namespace progress {
+
+// An in-process consumer, used by the iOS build: it fires for every event even
+// when the NDJSON stream is off, so the app never has to parse its own stdout.
+// Runs on the routing thread, callers must marshal to the UI thread.
+using EventHandler = std::function<void(const char* event, const char* stage, int pass_no,
+    int total, int unrouted, const char* message)>;
+
+void set_handler(EventHandler handler);
 
 // Turns the NDJSON stream on or off.
 void enable(bool on);

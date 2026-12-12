@@ -50,6 +50,9 @@
 #include "gui/PopupMenuStitchRoute.h"
 #include "gui/PopupMenuChangeLayer.h"
 #include "gui/MainApplication.h"
+#ifdef FR_IOS
+#include "ios/ios_main.h"
+#endif
 #include "gui/DesignFile.h"
 #include "gui/BoardPanel.h"
 #include "gui/BoardFrame.h"
@@ -737,30 +740,11 @@ static void install_message_handler()
     previous_message_handler = qInstallMessageHandler(message_handler);
 }
 
-static int run_headless(const QStringList& args)
+// Everything a headless run needs once a QApplication exists. Split out of
+// run_headless() so the iOS build can call it from inside its own QApplication
+// instead of nesting a second one.
+static int run_headless_body(const QStringList& args)
 {
-    // Progress has to be switched on before the board is loaded, because the
-    // autorouter starts reporting from the first snapshot on.
-    for (const QString& a : args)
-    {
-        if (a == QLatin1String("--progress") || a.startsWith(QLatin1String("--progress=")))
-            autoroute2::progress::enable(true);
-    }
-    // The Java compatibility layer prints System.out to std::cout, which would
-    // interleave with the NDJSON stream. Keep stdout clean for the machine
-    // reader and send those messages to stderr instead.
-    if (autoroute2::progress::enabled())
-        std::cout.rdbuf(std::cerr.rdbuf());
-    int qargc = 1;
-    char qarg0[] = "freeRouting";
-    char* qargv[] = { qarg0, nullptr };
-    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
-    install_message_handler();
-    QApplication app(qargc, qargv);
-    app.setApplicationName(QStringLiteral("FreeRouting"));
-    app.setApplicationVersion(QString::fromLatin1(VERSION));
-    register_fr_qt_types();
-
     QString dump_dsn = arg_value(args, QStringLiteral("--dump"));
     QString ses_dsn = arg_value(args, QStringLiteral("--ses"));
     QString ar_dsn = arg_value(args, QStringLiteral("--autoroute"));
@@ -843,7 +827,9 @@ static int run_headless(const QStringList& args)
         if (ar_rc != 0)
             return ar_rc;
         std::cerr << "autoroute done\n" << std::flush;
-        QString out = ses_path_for(ar_dsn);
+        QString out = arg_value(args, QStringLiteral("--out"));
+        if (out.isEmpty())
+            out = ses_path_for(ar_dsn);
         if (write_ses(s.hdlg, ar_dsn, out) != 0)
             return 1;
         autoroute2::progress::report("ses_written", "output", 0, -1, 0,
@@ -892,6 +878,43 @@ static int run_headless(const QStringList& args)
     }
     return 0;
 }
+
+static int run_headless(const QStringList& args)
+{
+    // Progress has to be switched on before the board is loaded, because the
+    // autorouter starts reporting from the first snapshot on.
+    for (const QString& a : args)
+    {
+        if (a == QLatin1String("--progress") || a.startsWith(QLatin1String("--progress=")))
+            autoroute2::progress::enable(true);
+    }
+    // The Java compatibility layer prints System.out to std::cout, which would
+    // interleave with the NDJSON stream. Keep stdout clean for the machine
+    // reader and send those messages to stderr instead.
+    if (autoroute2::progress::enabled())
+        std::cout.rdbuf(std::cerr.rdbuf());
+    int qargc = 1;
+    char qarg0[] = "freeRouting";
+    char* qargv[] = { qarg0, nullptr };
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+    install_message_handler();
+    QApplication app(qargc, qargv);
+    app.setApplicationName(QStringLiteral("FreeRouting"));
+    app.setApplicationVersion(QString::fromLatin1(VERSION));
+    register_fr_qt_types();
+    return run_headless_body(args);
+}
+
+#ifdef FR_IOS
+// Called from the iPad screen on a worker thread: route one board and write the
+// session next to it. No GUI, no command line, same code path as --autoroute.
+int fr_ios_autoroute(const QString& dsn, const QString& ses_out)
+{
+    QStringList args;
+    args << QStringLiteral("--autoroute") << dsn << QStringLiteral("--out") << ses_out;
+    return run_headless_body(args);
+}
+#endif
 
 #ifdef FR_HAS_GUI_MAIN
 static void send_mouse(QWidget* w, QEvent::Type t, const QPoint& local, Qt::MouseButton b, Qt::MouseButtons bs)
@@ -2185,6 +2208,11 @@ int main(int argc, char** argv)
     }
     if (self)
         return selftest();
+#ifdef FR_IOS
+    // The iPad build has no use for the desktop entry points: it starts on a
+    // three-button screen that drives run_headless_body() directly.
+    return ios::fr_ios_main(argc, argv);
+#endif
 
     if (!mcpMode && (args.contains(QStringLiteral("--dump")) || args.contains(QStringLiteral("--ses"))
         || args.contains(QStringLiteral("--autoroute")) || args.contains(QStringLiteral("--manual-test"))))

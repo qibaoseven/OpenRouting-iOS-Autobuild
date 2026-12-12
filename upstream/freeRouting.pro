@@ -38,6 +38,8 @@ ios {
     QMAKE_TARGET_BUNDLE_PREFIX = com.qibaoseven
     QMAKE_INFO_PLIST = ios/Info.plist
     DEFINES += FR_IOS
+    SOURCES += src/ios/ios_main.cpp
+    HEADERS += src/ios/ios_main.h
 }
 
 macx:!ios {

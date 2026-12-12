@@ -30,16 +30,50 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Qt 5
+      # Same Qt version as the other two platforms, so a Qt 6 bug shows up on all
+      # of them instead of only on Linux. brew install qt@5 downloaded a bottle
+      # every run; aqt plus a fixed cache key is a few seconds after the first.
+      - name: Restore Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/Qt/6.8.0/macos
+          key: qt-6.8.0-ios-host-qtbase-v2
+
+      - name: Restore aqtinstall
+        uses: actions/cache@v4
+        with:
+          path: ~/aqt
+          key: aqtinstall-venv-v1
+
+      - name: Install Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
         run: |
-          brew install qt@5
-          echo "$(brew --prefix qt@5)/bin" >> "$GITHUB_PATH"
+          if [ ! -x "$HOME/aqt/bin/aqt" ]; then
+            python3 -m venv "$HOME/aqt"
+            "$HOME/aqt/bin/pip" install -q aqtinstall
+          fi
+          "$HOME/aqt/bin/aqt" install-qt mac desktop 6.8.0 clang_64 --archives qtbase -O "$HOME/Qt" 2>&1 | tail -3
+
+      - name: Enable ccache
+        run: |
+          echo "$HOME/Qt/6.8.0/macos/bin" >> "$GITHUB_PATH"
+          ccache --max-size=2G
+          ccache --zero-stats || true
+
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-macos-${{ github.sha }}
+          restore-keys: |
+            ccache-macos-
 
       - name: Configure
         working-directory: upstream
         run: |
           qmake --version
-          qmake freeRouting.pro
+          qmake CONFIG+=ccache freeRouting.pro
 
       - name: Build
         working-directory: upstream
