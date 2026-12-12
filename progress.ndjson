@@ -1,0 +1,16 @@
+{"event":"start","stage":"session","pass":1,"total":null,"unrouted":0,"percent":null,"elapsed_seconds":0.000}
+{"event":"stage_start","stage":"routing","pass":1,"total":6,"unrouted":6,"percent":0.0,"elapsed_seconds":0.000}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.000,"message":"nets_left 5 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.000,"message":"nets_left 4 routed 1 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.001,"message":"nets_left 3 routed 2 ripped 0 failed 0"}
+{"event":"pass_end","stage":"routing","pass":1,"total":6,"unrouted":1,"percent":83.3,"elapsed_seconds":0.001}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.002,"message":"nets_left 1 routed 0 ripped 0 failed 0"}
+{"event":"pass_end","stage":"routing","pass":2,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.002}
+{"event":"stage_end","stage":"routing","pass":2,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.002}
+{"event":"pass_end","stage":"optimizer","pass":1,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.006}
+{"event":"pass_end","stage":"optimizer","pass":2,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.009}
+{"event":"pass_end","stage":"optimizer","pass":3,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.012}
+{"event":"pass_end","stage":"optimizer","pass":4,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.016}
+{"event":"stage_end","stage":"optimizer","pass":4,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.016}
+{"event":"done","stage":"session","pass":2,"total":6,"unrouted":0,"percent":100.0,"elapsed_seconds":0.017,"message":"complete"}
+{"event":"ses_written","stage":"output","pass":0,"total":null,"unrouted":0,"percent":null,"elapsed_seconds":0.017,"message":"../testdata/Creepage-relay-slot-garland.ses"}
