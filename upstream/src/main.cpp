@@ -746,6 +746,11 @@ static int run_headless(const QStringList& args)
         if (a == QLatin1String("--progress") || a.startsWith(QLatin1String("--progress=")))
             autoroute2::progress::enable(true);
     }
+    // The Java compatibility layer prints System.out to std::cout, which would
+    // interleave with the NDJSON stream. Keep stdout clean for the machine
+    // reader and send those messages to stderr instead.
+    if (autoroute2::progress::enabled())
+        std::cout.rdbuf(std::cerr.rdbuf());
     int qargc = 1;
     char qarg0[] = "freeRouting";
     char* qargv[] = { qarg0, nullptr };

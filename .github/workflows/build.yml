@@ -9,7 +9,9 @@ permissions:
   contents: write
 
 env:
-  DSN: testdata/tutorial_board.dsn
+  # Unrouted board: fanout and routing passes actually have work to do, so the
+  # progress stream carries real numbers instead of zeros.
+  DSN: testdata/Creepage-relay-slot-garland.dsn
 
 jobs:
   linux-qt5:
@@ -34,12 +36,12 @@ jobs:
       - name: Autoroute with progress stream
         working-directory: upstream
         run: |
-          set -o pipefail
           QT_QPA_PLATFORM=offscreen ./bin/freeRouting --progress --autoroute "../${DSN}" \
-            > ../progress.ndjson 2> ../autoroute.stderr
-          echo "exit=$?"
-          head -5 ../progress.ndjson
-          tail -3 ../progress.ndjson
+            > ../progress.ndjson 2> ../autoroute.stderr || echo "autoroute exit=$?"
+          cat ../autoroute.stderr
+
+      - name: Verify progress stream
+        run: python3 .github/verify_progress.py progress.ndjson
 
       - name: Publish
         if: always()
@@ -69,11 +71,12 @@ jobs:
       - name: Autoroute with progress stream
         working-directory: upstream
         run: |
-          set -o pipefail
           QT_QPA_PLATFORM=offscreen ./bin/freeRouting --progress --autoroute "../${DSN}" \
-            > ../progress.ndjson 2> ../autoroute.stderr
-          head -5 ../progress.ndjson
-          tail -3 ../progress.ndjson
+            > ../progress.ndjson 2> ../autoroute.stderr || echo "autoroute exit=$?"
+          cat ../autoroute.stderr
+
+      - name: Verify progress stream
+        run: python3 .github/verify_progress.py progress.ndjson
 
       - name: Publish
         if: always()
@@ -82,7 +85,7 @@ jobs:
         run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr
 
   macos:
-    name: macOS (arm64)
+    name: macOS
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -106,9 +109,11 @@ jobs:
         working-directory: upstream
         run: |
           QT_QPA_PLATFORM=offscreen ./bin/freeRouting --progress --autoroute "../${DSN}" \
-            > ../progress.ndjson 2> ../autoroute.stderr
-          head -5 ../progress.ndjson
-          tail -3 ../progress.ndjson
+            > ../progress.ndjson 2> ../autoroute.stderr || echo "autoroute exit=$?"
+          cat ../autoroute.stderr
+
+      - name: Verify progress stream
+        run: python3 .github/verify_progress.py progress.ndjson
 
       - name: Publish
         if: always()
