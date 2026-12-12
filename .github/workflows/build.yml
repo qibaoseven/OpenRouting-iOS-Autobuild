@@ -167,9 +167,14 @@ jobs:
       - name: Configure with the iOS spec
         working-directory: upstream
         run: |
+          set -x
           export PATH="$HOME/Qt/6.8.0/ios/bin:$PATH"
-          qmake -spec macx-ios-clang freeRouting.pro 2>&1 | tail -20
-          ls
+          qmake -v
+          qmake -spec macx-ios-clang freeRouting.pro > ../ios-qmake.log 2>&1
+          echo "qmake exit=$?"
+          cat ../ios-qmake.log
+          ls -la | head -30
+          ls "$HOME/Qt/6.8.0/ios/mkspecs" | grep -i ios
 
       - name: Build with xcodebuild
         working-directory: upstream
@@ -195,4 +200,4 @@ jobs:
         if: always()
         env:
           BRANCH: builds/ios
-        run: bash .github/publish.sh "$BRANCH" freeRouting-unsigned.ipa ios-build.log
+        run: bash .github/publish.sh "$BRANCH" freeRouting-unsigned.ipa ios-build.log ios-qmake.log
