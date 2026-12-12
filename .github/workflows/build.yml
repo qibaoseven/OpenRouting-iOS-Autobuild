@@ -31,7 +31,10 @@ jobs:
 
       - name: Build
         working-directory: upstream
-        run: make -j"$(nproc)" 2>&1 | tail -40
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" 2>&1 | tee ../build.log | tail -40
+          ls -la bin/
 
       - name: Autoroute with progress stream
         working-directory: upstream
@@ -47,7 +50,7 @@ jobs:
         if: always()
         env:
           BRANCH: builds/linux
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr
+        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
 
   linux-qt6:
     name: Linux (Qt 6)
@@ -66,7 +69,10 @@ jobs:
 
       - name: Build
         working-directory: upstream
-        run: make -j"$(nproc)" 2>&1 | tail -40
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" 2>&1 | tee ../build.log | tail -40
+          ls -la bin/
 
       - name: Autoroute with progress stream
         working-directory: upstream
@@ -82,7 +88,7 @@ jobs:
         if: always()
         env:
           BRANCH: builds/qt6
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr
+        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
 
   macos:
     name: macOS
@@ -103,7 +109,10 @@ jobs:
 
       - name: Build
         working-directory: upstream
-        run: make -j"$(sysctl -n hw.ncpu)" 2>&1 | tail -40
+        run: |
+          set -o pipefail
+          make -j"$(sysctl -n hw.ncpu)" 2>&1 | tee ../build.log | tail -40
+          ls -la bin/
 
       - name: Autoroute with progress stream
         working-directory: upstream
@@ -119,7 +128,7 @@ jobs:
         if: always()
         env:
           BRANCH: builds/macos
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr
+        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
 
   ios-probe:
     name: iOS toolchain probe

@@ -41,7 +41,7 @@ ios {
 }
 
 macx:!ios {
-    QMAKE_APPLE_DEVICE_ARCHS = "arm64 x86_64"
+    QMAKE_APPLE_DEVICE_ARCHS = arm64
     QMAKE_MACOSX_DEPLOYMENT_TARGET = 12.3
 }
 
