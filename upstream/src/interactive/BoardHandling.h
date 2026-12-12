@@ -1,0 +1,156 @@
+#pragma once
+#include "jcompat/jcompat.h"
+#include "fr_fwd.h"
+#include <atomic>
+#include <mutex>
+#include <thread>
+#include <QtGui/QImage>
+
+namespace interactive {
+class BoardHandling : public virtual java::lang::Object {
+public:
+    BoardHandling(gui::BoardPanel* p_panel, java::util::Locale p_locale);
+    virtual void set_board_read_only(bool p_value);
+    virtual bool is_board_read_only();
+    virtual java::util::Locale get_locale();
+    virtual int32_t get_layer_count();
+    virtual board::RoutingBoard* get_routing_board();
+    virtual geometry::planar::FloatPoint* get_current_mouse_position();
+    virtual void set_current_mouse_position(geometry::planar::FloatPoint* p_point);
+    virtual void set_ignore_conduction(bool p_value);
+    virtual void set_pin_edge_to_turn_dist(double p_value);
+    virtual void set_layer_visibility(int32_t p_layer, double p_value);
+    virtual int32_t get_trace_halfwidth(int32_t p_net_no, int32_t p_layer);
+    virtual bool is_active_routing_layer(int32_t p_net_no, int32_t p_layer);
+    virtual int32_t get_trace_clearance_class(int32_t p_net_no);
+    virtual rules::ViaRule* get_via_rule(int32_t p_net_no);
+    virtual void set_default_trace_halfwidth(int32_t p_layer, int32_t p_value);
+    virtual void set_clearance_compensation(bool p_value);
+    virtual void set_current_snap_angle(board::AngleRestriction* p_snap_angle);
+    virtual void set_current_layer(int32_t p_layer);
+    virtual void set_layer(int32_t p_layer_no);
+    virtual void display_layer_messsage();
+    virtual void initialize_manual_trace_half_widths();
+    virtual void set_manual_trace_half_width(int32_t p_layer_no, int32_t p_value);
+    virtual void set_selectable(board::ItemSelectionFilter_SelectableChoices* p_item_type, bool p_value);
+    virtual void toggle_ratsnest();
+    virtual void toggle_clearance_violations();
+    virtual void create_ratsnest();
+    virtual void update_ratsnest(int32_t p_net_no);
+    virtual void update_ratsnest(int32_t p_net_no, java::util::Collection<board::Item*>* p_item_list);
+    virtual void update_ratsnest();
+    virtual void hide_ratsnest();
+    virtual void show_ratsnest();
+    virtual void remove_ratsnest();
+    virtual interactive::RatsNest* get_ratsnest();
+    virtual void recalculate_length_violations();
+    virtual void set_incompletes_filter(int32_t p_net_no, bool p_value);
+    virtual void create_board(geometry::planar::IntBox* p_bounding_box, board::LayerStructure* p_layer_structure, java::Array<geometry::planar::PolylineShape*> p_outline_shapes, QString p_outline_clearance_class_name, rules::BoardRules* p_rules, board::Communication* p_board_communication, board::TestLevel* p_test_level);
+    virtual void change_user_unit_factor(double p_new_factor);
+    virtual void change_user_unit(board::Unit* p_unit);
+    virtual void start_logfile(java::io::File* p_filename);
+    virtual void repaint();
+    virtual void repaint(java::awt::Rectangle* p_rect);
+    virtual gui::BoardPanel* get_panel();
+    virtual java::swing::JPopupMenu* get_current_popup_menu();
+    virtual void draw(java::awt::Graphics* p_graphics);
+    virtual void generate_snapshot();
+    virtual void undo();
+    virtual void redo();
+    virtual void left_button_clicked(java::awt::geom::Point2D* p_point);
+    virtual void mouse_moved(java::awt::geom::Point2D* p_point);
+    virtual void mouse_pressed(java::awt::geom::Point2D* p_point);
+    virtual void mouse_dragged(java::awt::geom::Point2D* p_point);
+    virtual void button_released();
+    virtual void mouse_wheel_moved(int32_t p_rotation);
+    virtual void key_typed_action(int32_t p_key_char);
+    virtual void return_from_state();
+    virtual void cancel_state();
+    virtual bool change_layer_action(int32_t p_new_layer);
+    virtual void set_select_menu_state();
+    virtual void set_route_menu_state();
+    virtual void set_drag_menu_state();
+    virtual bool read_design(java::io::ObjectInputStream* p_design, board::TestLevel* p_test_level);
+    virtual designformats::specctra::DsnFile_ReadResult* import_design(java::io::InputStream* p_design, board::BoardObservers* p_observers, datastructures::IdNoGenerator* p_item_id_no_generator, board::TestLevel* p_test_level);
+    virtual bool export_to_dsn_file(java::io::OutputStream* p_output_stream, QString p_design_name, bool p_compat_mode);
+    virtual bool export_eagle_session_file(java::io::InputStream* p_input_stream, java::io::OutputStream* p_output_stream);
+    virtual bool export_specctra_session_file(QString p_design_name, java::io::OutputStream* p_output_stream);
+    virtual bool save_design_file(java::io::ObjectOutputStream* p_object_stream);
+    virtual void read_logfile(java::io::InputStream* p_input_stream);
+    virtual void close_files();
+    virtual void start_route(java::awt::geom::Point2D* p_point);
+    virtual void select_items(java::awt::geom::Point2D* p_point);
+    virtual void select_items_in_region();
+    virtual void select_items(java::util::TreeSet<board::Item*>* p_items);
+    virtual void swap_pin(java::awt::geom::Point2D* p_location);
+    virtual void zoom_selection();
+    virtual void toggle_select_action(java::awt::geom::Point2D* p_point);
+    virtual void fix_selected_items();
+    virtual void unfix_selected_items();
+    virtual void display_selected_item_info();
+    virtual void assign_selected_to_new_net();
+    virtual void assign_selected_to_new_group();
+    virtual void delete_selected_items();
+    virtual void cutout_selected_items();
+    virtual void assign_clearance_classs_to_selected_items(int32_t p_cl_class_index);
+    virtual void move_selected_items(java::awt::geom::Point2D* p_from_location);
+    virtual void copy_selected_items(java::awt::geom::Point2D* p_from_location);
+    virtual void optimize_selected_items();
+    virtual void autoroute_selected_items();
+    virtual void fanout_selected_items();
+    virtual void start_batch_autorouter();
+    virtual void extend_selection_to_whole_nets();
+    virtual void extend_selection_to_whole_components();
+    virtual void extend_selection_to_whole_connected_sets();
+    virtual void extend_selection_to_whole_connections();
+    virtual void toggle_selected_item_violations();
+    virtual void turn_45_degree(int32_t p_factor);
+    virtual void change_placement_side();
+    virtual void zoom_region();
+    virtual void start_circle(java::awt::geom::Point2D* p_point);
+    virtual void start_tile(java::awt::geom::Point2D* p_point);
+    virtual void start_polygonshape_item(java::awt::geom::Point2D* p_point);
+    virtual void start_adding_hole(java::awt::geom::Point2D* p_point);
+    virtual java::awt::Rectangle* get_graphics_update_rectangle();
+    virtual java::util::TreeSet<board::Item*>* pick_items(geometry::planar::FloatPoint* p_location);
+    virtual java::util::TreeSet<board::Item*>* pick_items(geometry::planar::FloatPoint* p_location, board::ItemSelectionFilter* p_item_filter);
+    virtual void move_mouse(geometry::planar::FloatPoint* p_to_location);
+    virtual interactive::InteractiveState* get_interactive_state();
+    virtual void set_interactive_state(interactive::InteractiveState* p_state);
+    virtual void adjust_design_bounds();
+    virtual void dispose();
+    boardgraphics::GraphicsContext* graphics_context = nullptr;
+    board::CoordinateTransform* coordinate_transform = nullptr;
+    interactive::ScreenMessages* screen_messages = nullptr;
+    interactive::Settings* settings = nullptr;
+    interactive::InteractiveState* interactive_state = nullptr;
+    interactive::InteractiveActionThread* interactive_action_thread = nullptr;
+    interactive::RatsNest* ratsnest = nullptr;
+    interactive::ClearanceViolations* clearance_violations = nullptr;
+    board::RoutingBoard* board = nullptr;
+    gui::BoardPanel* panel = nullptr;
+    interactive::Logfile* logfile = nullptr;
+    bool board_is_read_only = false;
+    geometry::planar::FloatPoint* current_mouse_position = nullptr;
+    bool paint_immediately = false;
+    // Autoroute mutates the board on a worker thread. Paint must not read it then.
+    std::mutex paint_mutex;
+    std::atomic<std::thread::id> paint_owner{};
+    std::atomic<bool> routing_active{false};
+    // Zoom replaces the graphics transform while the router draws the snapshot.
+    std::recursive_mutex view_mutex;
+    bool gui_blocked_by_routing() const;
+    QImage routing_snapshot;
+    std::mutex snapshot_mutex;
+    void publish_routing_snapshot();
+    void begin_exclusive_board();
+    void end_exclusive_board();
+    bool exclusive_board_here() const;
+    bool try_begin_paint();
+    void end_paint();
+    java::util::ResourceBundle resources{};
+    java::util::Locale locale{};
+    BoardHandling();
+    virtual ~BoardHandling() = default;
+};
+}

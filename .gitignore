@@ -1,0 +1,7 @@
+# qmake build outputs
+upstream/o/
+upstream/bin/
+upstream/Makefile
+upstream/.qmake.stash
+*.o
+*.ses

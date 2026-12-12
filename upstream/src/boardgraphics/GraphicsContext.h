@@ -1,0 +1,90 @@
+#pragma once
+#include "jcompat/jcompat.h"
+#include "fr_fwd.h"
+
+namespace boardgraphics {
+class GraphicsContext : public virtual java::lang::Object {
+public:
+    static constexpr int64_t serialVersionUID = 7524472765628777240LL;
+    GraphicsContext(geometry::planar::IntBox* p_design_bounds, java::awt::Dimension p_panel_bounds, board::LayerStructure* p_layer_structure, java::util::Locale p_locale);
+    GraphicsContext(boardgraphics::GraphicsContext* p_graphics_context);
+    virtual void change_design_bounds(geometry::planar::IntBox* p_new_design_bounds);
+    virtual void change_panel_size(java::awt::Dimension p_new_bounds);
+    virtual void draw(java::Array<geometry::planar::FloatPoint*> p_points, double p_half_width, java::awt::Color p_color, java::awt::Graphics* p_g, double p_translucency_factor);
+    virtual void draw_circle(geometry::planar::FloatPoint* p_center, double p_radius, double p_draw_half_width, java::awt::Color p_color, java::awt::Graphics* p_g, double p_translucency_factor);
+    virtual void draw_rectangle(geometry::planar::FloatPoint* p_corner1, geometry::planar::FloatPoint* p_corner2, double p_draw_half_width, java::awt::Color p_color, java::awt::Graphics* p_g, double p_translucency_factor);
+    virtual void draw_boundary(geometry::planar::Shape* p_shape, double p_draw_half_width, java::awt::Color p_color, java::awt::Graphics* p_g, double p_translucency_factor);
+    virtual void draw_boundary(geometry::planar::Area* p_area, double p_draw_half_width, java::awt::Color p_color, java::awt::Graphics* p_g, double p_translucency_factor);
+    virtual void fill_circle(geometry::planar::Circle* p_circle, java::awt::Graphics* p_g, java::awt::Color p_color, double p_translucency_factor);
+    virtual void fill_ellipse(geometry::planar::Ellipse* p_ellipse, java::awt::Graphics* p_g, java::awt::Color p_color, double p_translucency_factor);
+    virtual void fill_ellipse_arr(java::Array<geometry::planar::Ellipse*> p_ellipse_arr, java::awt::Graphics* p_g, java::awt::Color p_color, double p_translucency_factor);
+    virtual void fill_shape(java::Array<geometry::planar::FloatPoint*> p_points, java::awt::Graphics* p_g, java::awt::Color p_color, double p_translucency_factor);
+    virtual void fill_area(java::Array<java::Array<geometry::planar::FloatPoint*>> p_point_lists, java::awt::Graphics* p_g, java::awt::Color p_color, double p_translucency_factor);
+    virtual void fill_area(geometry::planar::Area* p_area, java::awt::Graphics* p_g, java::awt::Color p_color, double p_translucency_factor);
+    virtual java::awt::Color get_background_color();
+    virtual java::awt::Color get_hilight_color();
+    virtual java::awt::Color get_incomplete_color();
+    virtual java::awt::Color get_outline_color();
+    virtual java::awt::Color get_component_color(bool p_front);
+    virtual java::awt::Color get_violations_color();
+    virtual java::awt::Color get_length_matching_area_color();
+    virtual java::Array<java::awt::Color> get_trace_colors(bool p_fixed);
+    virtual java::Array<java::awt::Color> get_via_colors(bool p_fixed);
+    virtual java::Array<java::awt::Color> get_pin_colors();
+    virtual java::Array<java::awt::Color> get_conduction_colors();
+    virtual java::Array<java::awt::Color> get_obstacle_colors();
+    virtual java::Array<java::awt::Color> get_via_obstacle_colors();
+    virtual java::Array<java::awt::Color> get_place_obstacle_colors();
+    virtual double get_trace_color_intensity();
+    virtual double get_via_color_intensity();
+    virtual double get_pin_color_intensity();
+    virtual double get_conduction_color_intensity();
+    virtual double get_obstacle_color_intensity();
+    virtual double get_via_obstacle_color_intensity();
+    virtual double get_place_obstacle_color_intensity();
+    virtual double get_component_outline_color_intensity();
+    virtual double get_hilight_color_intensity();
+    virtual double get_incomplete_color_intensity();
+    virtual double get_length_matching_area_color_intensity();
+    virtual void set_trace_color_intensity(double p_value);
+    virtual void set_via_color_intensity(double p_value);
+    virtual void set_pin_color_intensity(double p_value);
+    virtual void set_conduction_color_intensity(double p_value);
+    virtual void set_obstacle_color_intensity(double p_value);
+    virtual void set_via_obstacle_color_intensity(double p_value);
+    virtual void set_hilight_color_intensity(double p_value);
+    virtual void set_incomplete_color_intensity(double p_value);
+    virtual void set_length_matching_area_color_intensity(double p_value);
+    virtual java::awt::Dimension get_panel_size();
+    virtual java::awt::geom::Point2D* get_design_center();
+    virtual java::awt::Rectangle* get_design_bounds();
+    virtual void set_auto_layer_dim_factor(double p_value);
+    virtual double get_auto_layer_dim_factor();
+    virtual void set_fully_visible_layer(int32_t p_layer_no);
+    virtual double get_layer_visibility(int32_t p_layer_no);
+    virtual double get_raw_layer_visibility(int32_t p_layer_no);
+    virtual void set_layer_visibility(int32_t p_layer_no, double p_value);
+    virtual void set_layer_visibility_arr(java::Array<double> p_layer_visibility_arr);
+    virtual java::Array<double> copy_layer_visibility_arr();
+    virtual int32_t layer_count();
+    static java::awt::geom::Rectangle2D* get_clip_bounds(java::awt::Graphics* p_g);
+    virtual bool point_near_rectangle(double p_x, double p_y, java::awt::geom::Rectangle2D* p_rect, double p_dist);
+    virtual bool line_outside_update_box(geometry::planar::FloatPoint* p_1, geometry::planar::FloatPoint* p_2, double p_update_offset, geometry::planar::IntBox* p_update_box);
+    static void init_draw_graphics(java::awt::Graphics2D* p_graphics, java::awt::Color p_color, float p_width);
+    static void set_translucency(java::awt::Graphics2D* p_g2, double p_factor);
+    virtual void writeObject(java::io::ObjectOutputStream* p_stream);
+    virtual void readObject(java::io::ObjectInputStream* p_stream);
+    boardgraphics::ItemColorTableModel* item_color_table = nullptr;
+    boardgraphics::OtherColorTableModel* other_color_table = nullptr;
+    boardgraphics::ColorIntensityTable* color_intensity_table = nullptr;
+    boardgraphics::CoordinateTransform* coordinate_transform = nullptr;
+    java::Array<double> layer_visibility_arr{};
+    double auto_layer_dim_factor = 0;
+    int32_t fully_visible_layer = 0;
+    static constexpr int32_t update_offset = 10000;
+    static constexpr bool show_line_segments = false;
+    static constexpr bool show_area_division = false;
+    GraphicsContext();
+    virtual ~GraphicsContext() = default;
+};
+}

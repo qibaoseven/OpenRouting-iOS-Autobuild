@@ -1,0 +1,119 @@
+#include "interactive/PolygonShapeConstructionState.h"
+#include "interactive/fr_package.h"
+#include "geometry/planar/FloatPoint.h"
+#include "geometry/planar/IntPoint.h"
+#include "geometry/planar/PolygonShape.h"
+#include "rules/BoardRules.h"
+#include "board/FixedState.h"
+#include "rules/BoardRules.h"
+#include "geometry/planar/PolygonShape.h"
+#include "geometry/planar/IntPoint.h"
+#include "geometry/planar/FloatPoint.h"
+#include "geometry/planar/Polygon.h"
+#include "rules/BoardRules.h"
+#include "rules/ClearanceMatrix.h"
+#include "rules/Nets.h"
+#include "rules/Net.h"
+#include "rules/NetClass.h"
+#include "board/BoardObservers.h"
+#include "board/ItemSelectionFilter.h"
+#include "library/Padstack.h"
+#include "rules/ViaInfos.h"
+#include "rules/NetClasses.h"
+#include "geometry/planar/IntPoint.h"
+#include "geometry/planar/IntBox.h"
+#include "geometry/planar/FloatPoint.h"
+#include "board/Layer.h"
+#include "board/BasicBoard.h"
+#include "board/LayerStructure.h"
+#include "board/Components.h"
+#include "board/Communication.h"
+#include "library/BoardLibrary.h"
+#include "library/Padstacks.h"
+#include "library/Packages.h"
+#include "library/Package.h"
+#include "library/LogicalParts.h"
+#include "library/LogicalPart.h"
+#include "board/RoutingBoard.h"
+#include "board/FixedState.h"
+#include "board/SearchTreeManager.h"
+#include "board/ShapeSearchTree.h"
+#include "board/ConductionArea.h"
+#include "board/Item.h"
+#include "geometry/planar/Polyline.h"
+#include "geometry/planar/Direction.h"
+#include "geometry/planar/IntPoint.h"
+#include "rules/ViaInfo.h"
+#include "rules/ViaRule.h"
+#include "interactive/BoardHandling.h"
+#include "interactive/Settings.h"
+#include "interactive/AutorouteSettings.h"
+#include "interactive/ScreenMessages.h"
+#include "interactive/RatsNest.h"
+#include "board/CoordinateTransform.h"
+#include "boardgraphics/GraphicsContext.h"
+#include "gui/BoardPanel.h"
+#include "gui/BoardFrame.h"
+#include "boardgraphics/CoordinateTransform.h"
+#include "designformats/specctra/CoordinateTransform.h"
+#include "datastructures/IndentFileWriter.h"
+#include "datastructures/IdentifierType.h"
+
+namespace interactive {
+PolygonShapeConstructionState::PolygonShapeConstructionState(geometry::planar::FloatPoint* p_location, interactive::InteractiveState* p_parent_state, interactive::BoardHandling* p_board_handling, interactive::Logfile* p_logfile) : interactive::CornerItemConstructionState(p_parent_state, p_board_handling, p_logfile) {
+    if ((!java::fr_eq(this->logfile, nullptr))) {
+        this->logfile->start_scope(java::narrow<interactive::LogfileScope*>(interactive::LogfileScope::CREATING_POLYGONSHAPE));
+    }
+    this->add_corner(java::narrow<geometry::planar::FloatPoint*>(p_location));
+}
+
+interactive::PolygonShapeConstructionState* PolygonShapeConstructionState::get_instance(geometry::planar::FloatPoint* p_location, interactive::InteractiveState* p_parent_state, interactive::BoardHandling* p_board_handling, interactive::Logfile* p_logfile) {
+    return java::narrow<interactive::PolygonShapeConstructionState*>(new interactive::PolygonShapeConstructionState(p_location, p_parent_state, p_board_handling, p_logfile));
+}
+
+interactive::InteractiveState* PolygonShapeConstructionState::complete() {
+    this->add_corner_for_snap_angle();
+    int32_t corner_count = java::fr_num(this->corner_list->size());
+    bool construction_succeeded = java::fr_num((java::fr_cmp(corner_count, 2) > 0));
+    if (construction_succeeded) {
+        java::Array<geometry::planar::IntPoint*> corner_arr = java::Array<geometry::planar::IntPoint*>(corner_count);
+        java::util::Iterator<geometry::planar::IntPoint*>* it = java::narrow<java::util::Iterator<geometry::planar::IntPoint*>*>(this->corner_list->iterator());
+        for (int32_t i = 0; (java::fr_cmp(i, corner_count) < 0); ++i) {
+            (java::fr_assign(corner_arr[i], java::narrow<geometry::planar::IntPoint*>(it->next())));
+        }
+        geometry::planar::PolygonShape* obstacle_shape = java::narrow<geometry::planar::PolygonShape*>(new geometry::planar::PolygonShape(corner_arr));
+        int32_t cl_class = java::fr_num(rules::BoardRules::clearance_class_none());
+        if (java::fr_eq(obstacle_shape->split_to_convex(), nullptr)) {
+            (java::fr_assign(construction_succeeded, false));
+        } else {
+            (java::fr_assign(construction_succeeded, this->hdlg->get_routing_board()->check_shape(obstacle_shape, this->hdlg->settings->layer, java::Array<int32_t>(0), cl_class)));
+        }
+        if (construction_succeeded) {
+            (java::fr_assign(this->observers_activated, !this->hdlg->get_routing_board()->observers_active()));
+            if (this->observers_activated) {
+                this->hdlg->get_routing_board()->start_notify_observers();
+            }
+            this->hdlg->get_routing_board()->generate_snapshot();
+            this->hdlg->get_routing_board()->insert_obstacle(obstacle_shape, this->hdlg->settings->layer, cl_class, board::FixedState::UNFIXED);
+            this->hdlg->get_routing_board()->end_notify_observers();
+            if (this->observers_activated) {
+                this->hdlg->get_routing_board()->end_notify_observers();
+                (java::fr_assign(this->observers_activated, false));
+            }
+        }
+    }
+    if (construction_succeeded) {
+        this->hdlg->screen_messages->set_status_message(this->resources.getString(QString::fromUtf8("\x6b\x65\x65\x70\x6f\x75\x74\x5f\x73\x75\x63\x63\x65\x73\x73\x66\x75\x6c\x5f\x63\x6f\x6d\x70\x6c\x65\x74\x65\x64", 28)));
+    } else {
+        this->hdlg->screen_messages->set_status_message(this->resources.getString(QString::fromUtf8("\x6b\x65\x65\x70\x6f\x75\x74\x5f\x63\x61\x6e\x63\x65\x6c\x6c\x65\x64\x5f\x62\x65\x63\x61\x75\x73\x65\x5f\x6f\x66\x5f\x6f\x76\x65\x72\x6c\x61\x70\x73", 37)));
+    }
+    if ((!java::fr_eq(logfile, nullptr))) {
+        this->logfile->start_scope(java::narrow<interactive::LogfileScope*>(interactive::LogfileScope::COMPLETE_SCOPE));
+    }
+    return java::narrow<interactive::InteractiveState*>(this->return_state);
+}
+
+void PolygonShapeConstructionState::display_default_message() {
+    this->hdlg->screen_messages->set_status_message(this->resources.getString(QString::fromUtf8("\x63\x72\x65\x61\x74\x69\x6e\x67\x5f\x70\x6f\x6c\x79\x67\x6f\x6e\x73\x68\x61\x70\x65", 21)));
+}
+}

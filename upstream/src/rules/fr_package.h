@@ -1,0 +1,11 @@
+#pragma once
+#include "rules/BoardRules.h"
+#include "rules/ClearanceMatrix.h"
+#include "rules/DefaultItemClearanceClasses.h"
+#include "rules/Net.h"
+#include "rules/NetClass.h"
+#include "rules/NetClasses.h"
+#include "rules/Nets.h"
+#include "rules/ViaInfo.h"
+#include "rules/ViaInfos.h"
+#include "rules/ViaRule.h"

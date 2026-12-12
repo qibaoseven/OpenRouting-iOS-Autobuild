@@ -1,0 +1,9 @@
+#pragma once
+#include "boardgraphics/ColorIntensityTable.h"
+#include "boardgraphics/ColorTableModel.h"
+#include "boardgraphics/CoordinateTransform.h"
+#include "boardgraphics/Drawable.h"
+#include "boardgraphics/GraphicsContext.h"
+#include "boardgraphics/ItemColorTableModel.h"
+#include "boardgraphics/ItemDrawInfo.h"
+#include "boardgraphics/OtherColorTableModel.h"
