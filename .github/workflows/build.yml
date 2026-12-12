@@ -201,6 +201,73 @@ jobs:
 
       - name: Package unsigned ipa
         run: |
+          set -x
+          APP=upstream/Release-iphoneos/freeRouting.app
+          {
+            echo "## bundle tree"
+            ls -la "$APP"
+            find "$APP" -maxdepth 2 | head -60
+            echo "## Info.plist"
+            test -f "$APP/Info.plist" && plutil -p "$APP/Info.plist" | head -30
+          } > package.log 2>&1
+          cat package.log
+          test -f "$APP/Info.plist" || { echo "bundle has no Info.plist, refusing to package" >&2; exit 1; }
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" Payload/
+          # An unsigned ipa is just Payload/<name>.app zipped up; exportArchive
+          # would try to sign it and fail without a certificate.
+          zip -qry freeRouting-unsigned.ipa Payload
+          unzip -l freeRouting-unsigned.ipa >> package.log
+          ls -la freeRouting-unsigned.ipa >> package.log
+
+      - name: Publish
+        if: always()
+        env:
+          BRANCH: builds/ios-probe
+        run: bash .github/publish.sh "$BRANCH" ios-probe.log
+
+  ios:
+    name: iOS (unsigned .ipa)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt for iOS
+        run: |
+          python3 -m venv "$HOME/aqt"
+          "$HOME/aqt/bin/pip" install -q aqtinstall
+          # The qmake inside the iOS package is a wrapper that execs
+          # $QT/macos/bin/qmake6, so the matching desktop Qt has to be there as
+          # the host toolchain (moc, uic, rcc, qmake).
+          "$HOME/aqt/bin/aqt" install-qt mac desktop 6.8.0 clang_64 --archives qtbase -O "$HOME/Qt" 2>&1 | tail -3
+          "$HOME/aqt/bin/aqt" install-qt mac ios 6.8.0 ios --archives qtbase qttranslations -O "$HOME/Qt" 2>&1 | tail -3
+          ls "$HOME/Qt/6.8.0"
+          ls "$HOME/Qt/6.8.0/ios/lib" | head -10
+
+      - name: Configure with the iOS spec
+        working-directory: upstream
+        run: |
+          set -x
+          export PATH="$HOME/Qt/6.8.0/ios/bin:$PATH"
+          qmake -v
+          qmake -spec macx-ios-clang freeRouting.pro > ../ios-qmake.log 2>&1
+          echo "qmake exit=$?"
+          cat ../ios-qmake.log
+          ls -la | head -30
+          ls "$HOME/Qt/6.8.0/ios/mkspecs" | grep -i ios
+
+      - name: Build with xcodebuild
+        working-directory: upstream
+        run: |
+          xcodebuild -project freeRouting.xcodeproj -scheme freeRouting \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > ../ios-build.log 2>&1 || echo "xcodebuild failed"
+          tail -60 ../ios-build.log
+
+      - name: Package unsigned ipa
+        run: |
           app=$(find upstream -name '*.app' -maxdepth 4 -type d | head -1)
           echo "app=$app"
           if [ -z "$app" ]; then
@@ -219,4 +286,4 @@ jobs:
         if: always()
         env:
           BRANCH: builds/ios
-        run: bash .github/publish.sh "$BRANCH" freeRouting-unsigned.ipa ios-build.log ios-qmake.log
+        run: bash .github/publish.sh "$BRANCH" freeRouting-unsigned.ipa ios-build.log ios-qmake.log package.log
