@@ -1,12 +1,22 @@
-name: build
+name: ios
 
 on:
   push:
     branches: [main]
+    paths:
+      - upstream/**
+      - upstream/ios/**
+      - testdata/**
+      - .github/publish.sh
+      - .github/workflows/ios.yml
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # Unrouted board: fanout and routing passes actually have work to do, so the
@@ -14,151 +24,6 @@ env:
   DSN: testdata/Creepage-relay-slot-garland.dsn
 
 jobs:
-  linux-qt5:
-    name: Linux (Qt 5.15)
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Qt 5
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq qtbase5-dev qtbase5-dev-tools
-
-      - name: Configure
-        working-directory: upstream
-        run: qmake freeRouting.pro
-
-      - name: Build
-        working-directory: upstream
-        run: |
-          set -o pipefail
-          make -j"$(nproc)" 2>&1 | tee ../build.log | tail -40
-          ls -la bin/
-
-      - name: Autoroute with progress stream
-        working-directory: upstream
-        run: |
-          QT_QPA_PLATFORM=offscreen ./bin/freeRouting --progress --autoroute "../${DSN}" \
-            > ../progress.ndjson 2> ../autoroute.stderr || echo "autoroute exit=$?"
-          cat ../autoroute.stderr
-
-      - name: Verify progress stream
-        run: python3 .github/verify_progress.py progress.ndjson
-
-      - name: Publish
-        if: always()
-        env:
-          BRANCH: builds/linux
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
-
-  linux-qt6:
-    name: Linux (Qt 6)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Qt 6
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq qt6-base-dev qt6-base-dev-tools
-
-      - name: Configure
-        working-directory: upstream
-        run: qmake6 freeRouting.pro || qmake freeRouting.pro
-
-      - name: Build
-        working-directory: upstream
-        run: |
-          set -o pipefail
-          make -j"$(nproc)" 2>&1 | tee ../build.log | tail -40
-          ls -la bin/
-
-      - name: Autoroute with progress stream
-        working-directory: upstream
-        run: |
-          QT_QPA_PLATFORM=offscreen ./bin/freeRouting --progress --autoroute "../${DSN}" \
-            > ../progress.ndjson 2> ../autoroute.stderr || echo "autoroute exit=$?"
-          cat ../autoroute.stderr
-
-      - name: Verify progress stream
-        run: python3 .github/verify_progress.py progress.ndjson
-
-      - name: Publish
-        if: always()
-        env:
-          BRANCH: builds/qt6
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
-
-  macos:
-    name: macOS
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Qt 5
-        run: |
-          brew install qt@5
-          echo "$(brew --prefix qt@5)/bin" >> "$GITHUB_PATH"
-
-      - name: Configure
-        working-directory: upstream
-        run: |
-          qmake --version
-          qmake freeRouting.pro
-
-      - name: Build
-        working-directory: upstream
-        run: |
-          set -o pipefail
-          make -j"$(sysctl -n hw.ncpu)" 2>&1 | tee ../build.log | tail -40
-          ls -la bin/
-
-      - name: Autoroute with progress stream
-        working-directory: upstream
-        run: |
-          QT_QPA_PLATFORM=offscreen ./bin/freeRouting --progress --autoroute "../${DSN}" \
-            > ../progress.ndjson 2> ../autoroute.stderr || echo "autoroute exit=$?"
-          cat ../autoroute.stderr
-
-      - name: Verify progress stream
-        run: python3 .github/verify_progress.py progress.ndjson
-
-      - name: Publish
-        if: always()
-        env:
-          BRANCH: builds/macos
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
-
-  ios-probe:
-    name: iOS toolchain probe
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Look for a Qt for iOS toolchain
-        run: |
-          set +e
-          python3 -m pip install --quiet aqtinstall
-          {
-            echo "## aqt list-qt ios"
-            python3 -m aqt list-qt ios 2>&1 | head -20
-            echo
-            echo "## aqt list-qt mac ios"
-            python3 -m aqt list-qt mac ios 2>&1 | head -20
-            echo
-            echo "## xcodebuild -showsdks"
-            xcodebuild -showsdks 2>&1 | head -30
-          } > ios-probe.log
-          cat ios-probe.log
-
-      - name: Publish
-        if: always()
-        env:
-          BRANCH: builds/ios-probe
-        run: bash .github/publish.sh "$BRANCH" ios-probe.log
-
   ios:
     name: iOS (unsigned .ipa)
     runs-on: macos-latest
