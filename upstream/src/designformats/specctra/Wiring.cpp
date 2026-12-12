@@ -566,7 +566,10 @@ bool Wiring::read_via_scope(designformats::specctra::ReadScopeParameter* p_par) 
     geometry::planar::IntPoint* board_location = java::narrow<geometry::planar::IntPoint*>(p_par->coordinate_transform->dsn_to_board(location)->round());
     if (this->via_exists(java::narrow<geometry::planar::IntPoint*>(board_location), java::narrow<library::Padstack*>(curr_padstack), net_no_arr, java::narrow<board::BasicBoard*>(board))) {
         java::lang::System::out.print(QString::fromUtf8("\x4d\x75\x6c\x74\x69\x70\x6c\x65\x20\x76\x69\x61\x20\x73\x6b\x69\x70\x70\x65\x64\x20\x61\x74\x20\x28", 25));
-        java::lang::System::out.println((((board_location->x + QString::fromUtf8("\x2c\x20", 2)) + board_location->y) + QString::fromUtf8("\x29", 1)));
+        // Clang sees this as ambiguous between jcompat's QString + int32_t and
+        // Qt's own QString overloads, so convert the numbers explicitly.
+        java::lang::System::out.println(QString::number(board_location->x) + QString::fromUtf8("\x2c\x20", 2)
+            + QString::number(board_location->y) + QString::fromUtf8("\x29", 1));
     } else {
         bool attach_allowed = java::fr_num((p_par->via_at_smd_allowed && curr_padstack->attach_allowed));
         board->insert_via(curr_padstack, board_location, net_no_arr, clearance_class_no, fixed, attach_allowed);
