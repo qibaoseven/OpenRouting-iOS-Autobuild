@@ -149,3 +149,50 @@ jobs:
         env:
           BRANCH: builds/ios-probe
         run: bash .github/publish.sh "$BRANCH" ios-probe.log
+
+  ios:
+    name: iOS (unsigned .ipa)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt for iOS
+        run: |
+          python3 -m venv "$HOME/aqt"
+          "$HOME/aqt/bin/pip" install -q aqtinstall
+          "$HOME/aqt/bin/aqt" install-qt mac ios 6.8.0 ios --archives qtbase qttranslations -O "$HOME/Qt" 2>&1 | tail -5
+          ls "$HOME/Qt/6.8.0/ios/lib" | head -20
+
+      - name: Configure with the iOS spec
+        working-directory: upstream
+        run: |
+          export PATH="$HOME/Qt/6.8.0/ios/bin:$PATH"
+          qmake -spec macx-ios-clang freeRouting.pro 2>&1 | tail -20
+          ls
+
+      - name: Build with xcodebuild
+        working-directory: upstream
+        run: |
+          xcodebuild -project freeRouting.xcodeproj -scheme freeRouting \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > ../ios-build.log 2>&1 || echo "xcodebuild failed"
+          tail -60 ../ios-build.log
+
+      - name: Package unsigned ipa
+        run: |
+          app=$(find upstream -name '*.app' -maxdepth 4 -type d | head -1)
+          echo "app=$app"
+          if [ -n "$app" ]; then
+            rm -rf Payload && mkdir -p Payload
+            cp -R "$app" Payload/
+            zip -qry freeRouting-unsigned.ipa Payload
+            ls -la freeRouting-unsigned.ipa
+          fi
+
+      - name: Publish
+        if: always()
+        env:
+          BRANCH: builds/ios
+        run: bash .github/publish.sh "$BRANCH" freeRouting-unsigned.ipa ios-build.log

@@ -27,6 +27,20 @@ unix {
 macx {
     DEFINES -= LINUX
     DEFINES += MACOSX
+}
+
+# iOS is a "macx" platform for qmake, so the macOS only settings below must be
+# kept out of it. Qt for iOS ships QtWidgets, but the target has to be a bundle.
+ios {
+    CONFIG += app_bundle
+    QMAKE_APPLE_DEVICE_ARCHS = arm64
+    QMAKE_IOS_DEPLOYMENT_TARGET = 14.0
+    QMAKE_TARGET_BUNDLE_PREFIX = com.qibaoseven
+    QMAKE_INFO_PLIST = ios/Info.plist
+    DEFINES += FR_IOS
+}
+
+macx:!ios {
     QMAKE_APPLE_DEVICE_ARCHS = "arm64 x86_64"
     QMAKE_MACOSX_DEPLOYMENT_TARGET = 12.3
 }
