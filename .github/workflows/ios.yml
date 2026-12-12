@@ -88,14 +88,20 @@ jobs:
 
       - name: Patch the generated Xcode project
         run: |
-          # qmake writes ALWAYS_SEARCH_USER_PATHS = YES, which is the deprecated
-          # headermap style; switching it off is what Xcode 15+ expects.
-          # The "script phase will run during every build" notices are left alone:
-          # those phases genuinely have no outputs and already run every build, so
-          # nothing is gained by hiding the message.
-          sed -i '' 's/ALWAYS_SEARCH_USER_PATHS = YES;/ALWAYS_SEARCH_USER_PATHS = NO;/' \
-            upstream/freeRouting.xcodeproj/project.pbxproj
-          grep -c 'ALWAYS_SEARCH_USER_PATHS = NO;' upstream/freeRouting.xcodeproj/project.pbxproj
+          python3 - <<'PY'
+          import re
+          path = "upstream/freeRouting.xcodeproj/project.pbxproj"
+          text = open(path).read()
+          # Qt 6 does not emit this setting at all, so treat "not present" as fine
+          # instead of failing the step. When present, YES is the deprecated
+          # headermap style that Xcode 15+ warns about.
+          patched, n = re.subn(r"ALWAYS_SEARCH_USER_PATHS\s*=\s*YES\s*;",
+                               "ALWAYS_SEARCH_USER_PATHS = NO;", text)
+          if n:
+              open(path, "w").write(patched)
+          print(f"ALWAYS_SEARCH_USER_PATHS rewritten: {n}")
+          print("still YES:", len(re.findall(r"ALWAYS_SEARCH_USER_PATHS\s*=\s*YES", patched)))
+          PY
 
       - name: Build with xcodebuild
         working-directory: upstream
