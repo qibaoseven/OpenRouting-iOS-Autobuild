@@ -44,8 +44,11 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq qt6-base-dev qt6-base-dev-tools ccache
-          ccache --max-size=2G
-          ccache --zero-stats || true
+          if command -v ccache >/dev/null; then
+            ccache --max-size=2G
+            ccache --zero-stats || true
+            echo "HAVE_CCACHE=1" >> "$GITHUB_ENV"
+          fi
 
       - name: Configure
         working-directory: upstream

@@ -55,11 +55,20 @@ jobs:
           fi
           "$HOME/aqt/bin/aqt" install-qt mac desktop 6.8.0 clang_64 --archives qtbase -O "$HOME/Qt" 2>&1 | tail -3
 
-      - name: Enable ccache
+      - name: Enable ccache if available
         run: |
           echo "$HOME/Qt/6.8.0/macos/bin" >> "$GITHUB_PATH"
-          ccache --max-size=2G
-          ccache --zero-stats || true
+          if ! command -v ccache >/dev/null; then
+            brew install ccache >/dev/null 2>&1 || true
+            echo "$(brew --prefix ccache 2>/dev/null)/bin" >> "$GITHUB_PATH"
+          fi
+          if command -v ccache >/dev/null; then
+            ccache --max-size=2G
+            ccache --zero-stats || true
+            echo "HAVE_CCACHE=1" >> "$GITHUB_ENV"
+          else
+            echo "ccache unavailable, building without it"
+          fi
 
       - name: Restore the compiler cache
         uses: actions/cache@v4
@@ -73,7 +82,9 @@ jobs:
         working-directory: upstream
         run: |
           qmake --version
-          qmake CONFIG+=ccache freeRouting.pro
+          extra=""
+          if [ -n "$HAVE_CCACHE" ]; then extra="CONFIG+=ccache"; fi
+          qmake $extra freeRouting.pro
 
       - name: Build
         working-directory: upstream
