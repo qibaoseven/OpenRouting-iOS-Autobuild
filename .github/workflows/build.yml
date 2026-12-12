@@ -188,6 +188,23 @@ jobs:
           cat ../ios-qmake.log
           ls -la | head -30
 
+      - name: Silence the Qt script phase warnings
+        run: |
+          # qmake generates script build phases without outputs, which Xcode
+          # reports as "will be run during every build" on every single build.
+          # Marking them alwaysOutOfDate says that is intended, and the headermap
+          # warning goes away with ALWAYS_SEARCH_USER_PATHS = NO.
+          python3 - <<'PY'
+          path = "upstream/freeRouting.xcodeproj/project.pbxproj"
+          text = open(path).read()
+          text = text.replace("isa = PBXShellScriptBuildPhase;",
+                              "isa = PBXShellScriptBuildPhase;\n\t\t\talwaysOutOfDate = 1;")
+          text = text.replace("ALWAYS_SEARCH_USER_PATHS = YES;",
+                              "ALWAYS_SEARCH_USER_PATHS = NO;")
+          open(path, "w").write(text)
+          print("patched", text.count("alwaysOutOfDate = 1;"), "script phases")
+          PY
+
       - name: Build with xcodebuild
         working-directory: upstream
         run: |
