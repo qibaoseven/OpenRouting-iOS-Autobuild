@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pushes build results to a dedicated branch so they can be fetched without the
 # Actions artifacts API. Usage: publish.sh <branch> <file>...
-set -uo pipefail
+set -euo pipefail
 
 BRANCH="${1:?branch name required}"
 shift
@@ -39,5 +39,10 @@ find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -r /tmp/publish/. .
 git add -A
 git commit -q -m "build ${GITHUB_SHA:-local}" || echo "nothing new to commit"
-git push -f origin "$BRANCH"
-echo "pushed to $BRANCH"
+# A silent push failure used to be invisible: the trailing echo made the
+# script exit 0, so the step went green while the branch never moved.
+if ! git push -f origin "$BRANCH" 2>&1 | tail -5; then
+  echo "push to $BRANCH failed" >&2
+  exit 1
+fi
+git ls-remote --heads origin "refs/heads/$BRANCH"
