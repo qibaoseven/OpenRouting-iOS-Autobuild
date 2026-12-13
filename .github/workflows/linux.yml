@@ -52,7 +52,7 @@ jobs:
 
       - name: Configure
         working-directory: upstream
-        run: qmake6 CONFIG+=ccache freeRouting.pro || qmake CONFIG+=ccache freeRouting.pro
+        run: qmake6 CONFIG+=ccache CONFIG+=force_debug_info freeRouting.pro || qmake CONFIG+=ccache CONFIG+=force_debug_info freeRouting.pro
 
       - name: Build
         working-directory: upstream
@@ -80,7 +80,8 @@ jobs:
             echo "## plain run"
             timeout 900 upstream/bin/freeRouting --autoroute testdata/OpenStu_v11_unrouted.dsn --progress --no-clearance-scan || echo "exit=$?"
             echo "## under gdb"
-            timeout 900 gdb -batch -ex run -ex "bt 40" \
+            timeout 900 gdb -batch -ex run -ex "bt 25" -ex "frame 0" \
+              -ex "info args" -ex "p *p_location" \
               --args upstream/bin/freeRouting --autoroute testdata/OpenStu_v11_unrouted.dsn --no-clearance-scan
           } > bigboard.log 2>&1
           tail -60 bigboard.log
