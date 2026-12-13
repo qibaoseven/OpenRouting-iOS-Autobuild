@@ -978,6 +978,18 @@ void Network::insert_compoments(designformats::specctra::ReadScopeParameter* p_p
     java::util::Iterator<designformats::specctra::ComponentPlacement*>* it = java::narrow<java::util::Iterator<designformats::specctra::ComponentPlacement*>*>(p_par->placement_list->iterator());
     while (it->hasNext()) {
             designformats::specctra::ComponentPlacement* next_lib_component = java::narrow<designformats::specctra::ComponentPlacement*>(java::narrow<designformats::specctra::ComponentPlacement*>(it->next()));
+            // KiCad emits (component "") for parts that never got a footprint.
+            // There is no package to look up and nothing that can be routed, so
+            // skip them instead of walking into the library with an empty key.
+            if (next_lib_component->lib_name.trimmed().isEmpty()) {
+                java::util::Iterator<designformats::specctra::ComponentPlacement_ComponentLocation*>* it_skip = java::narrow<java::util::Iterator<designformats::specctra::ComponentPlacement_ComponentLocation*>*>(next_lib_component->locations->iterator());
+                while (it_skip->hasNext()) {
+                    designformats::specctra::ComponentPlacement_ComponentLocation* next_skip = java::narrow<designformats::specctra::ComponentPlacement_ComponentLocation*>(it_skip->next());
+                    std::cerr << "insert_compoments: " << next_skip->name.toStdString()
+                              << " has no footprint (empty package name), skipped\n";
+                }
+                continue;
+            }
             java::util::Iterator<designformats::specctra::ComponentPlacement_ComponentLocation*>* it2 = java::narrow<java::util::Iterator<designformats::specctra::ComponentPlacement_ComponentLocation*>*>(next_lib_component->locations->iterator());
             while (it2->hasNext()) {
                     designformats::specctra::ComponentPlacement_ComponentLocation* next_component = java::narrow<designformats::specctra::ComponentPlacement_ComponentLocation*>(java::narrow<designformats::specctra::ComponentPlacement_ComponentLocation*>(it2->next()));
@@ -1084,14 +1096,14 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
         std::cerr << "insert_component: board is null, skipped\n";
         return;
     }
-    if (routing_board->library->packages == nullptr) {
+    if (routing_board->library == nullptr || routing_board->library->packages == nullptr) {
         std::cerr << "insert_component: no package library, " << p_location->name.toStdString() << " skipped\n";
         return;
     }
     library::Package* curr_front_package = java::narrow<library::Package*>(routing_board->library->packages->get(p_lib_key, java::fr_num(true)));
     library::Package* curr_back_package = java::narrow<library::Package*>(routing_board->library->packages->get(p_lib_key, java::fr_num(false)));
     if ((java::fr_eq(curr_front_package, nullptr) || java::fr_eq(curr_back_package, nullptr))) {
-        java::lang::System::out.println(QString::fromUtf8("\x4e\x65\x74\x77\x6f\x72\x6b\x2e\x69\x6e\x73\x65\x72\x74\x5f\x63\x6f\x6d\x70\x6f\x6e\x65\x6e\x74\x3a\x20\x63\x6f\x6d\x70\x6f\x6e\x65\x6e\x74\x20\x70\x61\x63\x6b\x61\x67\x65\x20\x6e\x6f\x74\x20\x66\x6f\x75\x6e\x64", 53));
+        std::cerr << "insert_component: package [" << p_lib_key.toStdString() << "] not in the library, " << p_location->name.toStdString() << " skipped\n";
         return;
     }
     geometry::planar::IntPoint* component_location = nullptr;
@@ -1126,7 +1138,7 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
         }
         library::Padstack* curr_padstack = java::narrow<library::Padstack*>(routing_board->library->padstacks->get(curr_pin->padstack_no));
         if (java::fr_eq(curr_padstack, nullptr)) {
-            java::lang::System::out.println(QString::fromUtf8("\x4e\x65\x74\x77\x6f\x72\x6b\x2e\x69\x6e\x73\x65\x72\x74\x5f\x63\x6f\x6d\x70\x6f\x6e\x65\x6e\x74\x3a\x20\x70\x69\x6e\x20\x70\x61\x64\x73\x74\x61\x63\x6b\x20\x6e\x6f\x74\x20\x66\x6f\x75\x6e\x64", 48));
+            std::cerr << "insert_component: pin padstack not found on " << p_location->name.toStdString() << ", skipped\n";
             return;
         }
         java::util::Collection<designformats::specctra::Net*>* pin_nets = java::narrow<java::util::Collection<designformats::specctra::Net*>*>(p_par->netlist->get_nets(p_location->name, curr_pin->name));
