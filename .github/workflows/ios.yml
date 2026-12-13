@@ -193,20 +193,17 @@ jobs:
           unzip -l out/freeRouting-1.6-$SLUG.ipa | tail -3 | tee -a package-$SLUG.log
           ls -la out
 
-      - name: Hand the ipa to the publish job
+      # artifacts upload silently dropped the .ipa (logs made it through), so a
+      # tier hands over through its own branch instead: one writer per branch,
+      # no race, and the merge job below collects them.
+      - name: Publish this tier
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-${{ matrix.slug }}
-          path: |
-            out/*.ipa
-            ios-build-${{ matrix.slug }}.log
-            ios-qmake-${{ matrix.slug }}.log
-            package-${{ matrix.slug }}.log
-          if-no-files-found: warn
+        env:
+          BRANCH: builds/ios-${{ matrix.slug }}
+        run: bash .github/publish.sh "$BRANCH" out/*.ipa ios-build-${{ matrix.slug }}.log ios-qmake-${{ matrix.slug }}.log package-${{ matrix.slug }}.log
 
-  # One writer for builds/ios: the tiers are independent, so a broken one must
-  # not stop the others from shipping.
+  # Single collection point: fetch the four tier branches, republish them as
+  # builds/ios. A tier that broke simply contributes nothing.
   publish:
     name: publish builds/ios
     runs-on: ubuntu-latest
@@ -215,15 +212,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: ios-*
-          path: artifacts
-          merge-multiple: true
+      - name: Collect the tier branches
+        run: |
+          mkdir -p artifacts
+          for slug in a8x ios17 ios26 m4; do
+            if git fetch -q origin "builds/ios-$slug:refs/remotes/origin/builds/$slug"; then
+              for f in $(git ls-tree -r --name-only "refs/remotes/origin/builds/$slug"); do
+                git show "refs/remotes/origin/builds/$slug:$f" > "artifacts/$f"
+              done
+              echo "collected $slug"
+            else
+              echo "no branch for $slug, skipping"
+            fi
+          done
+          ls -la artifacts
 
       - name: Summarise the tiers
         run: |
-          ls -la artifacts || true
           {
             echo "| file | min iOS | -mcpu | oldest device |"
             echo "| --- | --- | --- | --- |"
@@ -235,6 +240,7 @@ jobs:
             echo "Bundle ids: the base tier keeps com.qibaoseven.freeRouting (in-place"
             echo "upgrade of 1.5); the others are suffixed so all four can live together."
             for f in artifacts/package-*.log; do
+              [ -e "$f" ] || continue
               echo
               echo "## $f"
               grep -E 'mcpu|CFBundleIdentifier|MinimumOSVersion' "$f" || true
