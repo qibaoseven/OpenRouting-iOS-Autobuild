@@ -34,7 +34,25 @@ macx {
 ios {
     CONFIG += app_bundle
     QMAKE_APPLE_DEVICE_ARCHS = arm64
-    QMAKE_IOS_DEPLOYMENT_TARGET = 14.0
+
+    # CI emits one binary per device tier, so both knobs come from the
+    # environment instead of being hard-coded here:
+    #   FR_IOS_MIN_OS  oldest iOS the binary must install on
+    #   FR_IOS_MCPU    -mcpu baseline, i.e. the oldest chip that tier targets
+    #                  (later Apple cores are a superset of earlier ones, and
+    #                  anything older is excluded by FR_IOS_MIN_OS anyway)
+    FR_IOS_MIN_OS = $$(FR_IOS_MIN_OS)
+    isEmpty(FR_IOS_MIN_OS): FR_IOS_MIN_OS = 14.0
+    QMAKE_IOS_DEPLOYMENT_TARGET = $$FR_IOS_MIN_OS
+
+    FR_IOS_MCPU = $$(FR_IOS_MCPU)
+    !isEmpty(FR_IOS_MCPU) {
+        QMAKE_CFLAGS += -mcpu=$$FR_IOS_MCPU
+        QMAKE_CXXFLAGS += -mcpu=$$FR_IOS_MCPU
+        QMAKE_OBJECTIVE_CFLAGS += -mcpu=$$FR_IOS_MCPU
+        QMAKE_OBJECTIVE_CXXFLAGS += -mcpu=$$FR_IOS_MCPU
+    }
+    message("ios: min $$FR_IOS_MIN_OS, mcpu $$FR_IOS_MCPU")
     QMAKE_TARGET_BUNDLE_PREFIX = com.qibaoseven
     QMAKE_INFO_PLIST = ios/Info.plist
     DEFINES += FR_IOS
