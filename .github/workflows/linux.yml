@@ -71,8 +71,22 @@ jobs:
       - name: Verify progress stream
         run: python3 .github/verify_progress.py progress.ndjson
 
+      - name: Route the big board under gdb
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -qq gdb
+          export QT_QPA_PLATFORM=offscreen
+          {
+            echo "## plain run"
+            timeout 900 upstream/bin/freeRouting --autoroute testdata/OpenStu_v11_unrouted.dsn --progress --no-clearance-scan || echo "exit=$?"
+            echo "## under gdb"
+            timeout 900 gdb -batch -ex run -ex "bt 40" \
+              --args upstream/bin/freeRouting --autoroute testdata/OpenStu_v11_unrouted.dsn --no-clearance-scan
+          } > bigboard.log 2>&1
+          tail -60 bigboard.log
+
       - name: Publish
         if: always()
         env:
           BRANCH: builds/qt6
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log
+        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log bigboard.log
