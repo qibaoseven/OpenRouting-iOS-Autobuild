@@ -145,41 +145,22 @@ public:
 private:
     void choose_file()
     {
-        const QString start_dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-        const QString file = QFileDialog::getOpenFileName(this, QStringLiteral("选择 DSN 文件"),
-            start_dir, QStringLiteral("Specctra 设计 (*.dsn);;所有文件 (*)"));
-        if (file.isEmpty())
-        {
-            log_line(QStringLiteral("pick cancelled"));
-            return;
-        }
-        // A file chosen through the document picker lives in the provider's
-        // container and needs a security scoped resource to be read; copying it
-        // in once avoids that whole class of failures during routing.
-        const QFileInfo info(file);
-        log_line(QStringLiteral("picked %1 (%2 bytes, readable=%3)")
-                     .arg(file).arg(info.size()).arg(info.isReadable() ? "yes" : "no"));
-        QString local = file;
-        if (!info.absolutePath().startsWith(QDir::homePath()))
-        {
-            const QString target = docs_dir() + QLatin1Char('/') + info.fileName();
-            QFile::remove(target);
-            if (QFile::copy(file, target))
+        log_line(QStringLiteral("opening the native picker"));
+        ios::pick_dsn(docs_dir(), [this](const QString& local) {
+            if (local.isEmpty())
             {
-                local = target;
-                log_line(QStringLiteral("copied to %1").arg(target));
+                log_line(QStringLiteral("pick cancelled"));
+                return;
             }
-            else
-            {
-                log_line(QStringLiteral("copy failed, routing the picked file in place"));
-            }
-        }
-        dsn_ = local;
-        path_->setText(file);
-        start_->setEnabled(true);
-        status_->clear();
-        result_->clear();
-        log_line(QStringLiteral("picked ") + file);
+            dsn_ = local;
+            const QFileInfo info(local);
+            path_->setText(info.fileName());
+            start_->setEnabled(true);
+            status_->clear();
+            result_->clear();
+            log_line(QStringLiteral("imported %1 (%2 bytes, readable=%3)")
+                         .arg(local).arg(info.size()).arg(info.isReadable() ? "yes" : "no"));
+        });
     }
 
     void start_route()

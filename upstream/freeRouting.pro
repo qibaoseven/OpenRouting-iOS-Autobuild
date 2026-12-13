@@ -39,6 +39,7 @@ ios {
     QMAKE_INFO_PLIST = ios/Info.plist
     DEFINES += FR_IOS
     SOURCES += src/ios/ios_main.cpp
+    OBJECTIVE_SOURCES += src/ios/ios_picker.mm
     HEADERS += src/ios/ios_main.h
 }
 
