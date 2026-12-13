@@ -834,6 +834,11 @@ static int run_headless_body(const QStringList& args)
             return 1;
         autoroute2::progress::report("ses_written", "output", 0, -1, 0,
             out.toLocal8Bit().constData());
+        // The clearance census below walks every item and every violation. It is
+        // useful from the command line but pointless on the device, where nothing
+        // reads stderr and the run is already over.
+        if (args.contains(QStringLiteral("--no-clearance-scan")))
+            return 0;
         if (auto* rn = s.hdlg->get_ratsnest())
             std::cerr << "incompletes " << rn->incomplete_count() << "\n";
         int32_t cv = 0;
@@ -911,7 +916,8 @@ static int run_headless(const QStringList& args)
 int fr_ios_autoroute(const QString& dsn, const QString& ses_out)
 {
     QStringList args;
-    args << QStringLiteral("--autoroute") << dsn << QStringLiteral("--out") << ses_out;
+    args << QStringLiteral("--autoroute") << dsn << QStringLiteral("--out") << ses_out
+         << QStringLiteral("--no-clearance-scan");
     return run_headless_body(args);
 }
 #endif

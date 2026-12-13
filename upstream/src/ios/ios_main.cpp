@@ -21,7 +21,9 @@
 
 #include <cstdio>
 #include <unistd.h>
-#include <thread>
+
+#include <QCoreApplication>
+#include <QEventLoop>
 
 #include "autoroute2/progress.h"
 
@@ -174,13 +176,17 @@ private:
         status_->setText(QStringLiteral("准备中…"));
         result_->clear();
 
-        const QString base = QFileInfo(dsn_).completeBaseName();
         QDir().mkpath(docs_dir());
+        const QString base = QFileInfo(dsn_).completeBaseName();
         const QString out = docs_dir() + QLatin1Char('/') + base + QStringLiteral(".ses");
-        log_line(QStringLiteral("route %1 -> %2 (out dir writable=%3)")
-                     .arg(dsn_, out)
-                     .arg(QFileInfo(docs_dir()).isWritable() ? "yes" : "no"));
+        log_line(QStringLiteral("route %1 -> %2").arg(dsn_, out));
 
+        // The router runs on this thread on purpose. Its board panel and message
+        // labels are QWidgets built inside the session; driving them from a
+        // worker thread makes the jcompat dispatch helpers hand themselves a
+        // BlockingQueuedConnection from the wrong thread, which Qt rejects as a
+        // dead lock and the run never returns. Progress therefore repaints by
+        // pumping the event loop from the handler below.
         autoroute2::progress::set_handler([this](const char* event, const char* stage, int pass_no,
                                                     int total, int unrouted, const char* message) {
             const QString ev = QString::fromUtf8(event != nullptr ? event : "");
@@ -191,48 +197,46 @@ private:
                 percent = static_cast<int>(100.0 * (total - unrouted) / total);
             else if (ev == QLatin1String("done") || ev == QLatin1String("ses_written"))
                 percent = 100;
-            const QString text = stage_text(ev, st, pass_no, total, unrouted);
-            QMetaObject::invokeMethod(this, [this, percent, text, msg] {
-                if (percent >= 0)
-                    bar_->setValue(qBound(0, percent, 100));
-                status_->setText(msg.isEmpty() ? text : text + QStringLiteral(" ") + msg);
-            }, Qt::QueuedConnection);
+            if (percent >= 0)
+                bar_->setValue(qBound(0, percent, 100));
+            status_->setText(msg.isEmpty() ? stage_text(ev, st, pass_no, total, unrouted)
+                                           : stage_text(ev, st, pass_no, total, unrouted) + QStringLiteral(" ") + msg);
+            if (ev == QLatin1String("ses_written"))
+                result_->setText(QStringLiteral("已写入\n") + msg);
+            // User input stays blocked by the disabled buttons, so pumping here
+            // only repaints.
+            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
         });
 
-        std::thread([this, out] {
-            const QString target = out;
-            int rc = 1;
-            try
-            {
-                rc = fr_ios_autoroute(dsn_, target);
-            }
-            catch (...)
-            {
-                rc = 1;
-            }
-            autoroute2::progress::set_handler(nullptr);
-            QMetaObject::invokeMethod(this, [this, rc, target] {
-                running_ = false;
-                pick_->setEnabled(true);
-                start_->setEnabled(true);
-                log_line(QStringLiteral("router returned %1, ses exists=%2 size=%3")
-                             .arg(rc)
-                             .arg(QFileInfo::exists(target) ? "yes" : "no")
-                             .arg(QFileInfo(target).size()));
-                if (rc == 0 && QFileInfo::exists(target))
-                {
-                    bar_->setValue(100);
-                    status_->setText(QStringLiteral("布线完成"));
-                    result_->setText(QStringLiteral("已保存到「文件」App → 我的 iPad → FreeRouting\n") + target);
-                    log_line(QStringLiteral("done ") + target);
-                }
-                else
-                {
-                    status_->setText(QStringLiteral("失败，退出码 %1，日志在 Documents/freerouting-ios.log").arg(rc));
-                    log_line(QStringLiteral("failed rc=%1").arg(rc));
-                }
-            }, Qt::QueuedConnection);
-        }).detach();
+        int rc = 1;
+        try
+        {
+            rc = fr_ios_autoroute(dsn_, out);
+        }
+        catch (...)
+        {
+            rc = 1;
+        }
+        autoroute2::progress::set_handler(nullptr);
+        running_ = false;
+        pick_->setEnabled(true);
+        start_->setEnabled(true);
+        log_line(QStringLiteral("router returned %1, ses exists=%2 size=%3")
+                     .arg(rc)
+                     .arg(QFileInfo::exists(out) ? "yes" : "no")
+                     .arg(QFileInfo(out).size()));
+        if (rc == 0 && QFileInfo::exists(out))
+        {
+            bar_->setValue(100);
+            status_->setText(QStringLiteral("布线完成"));
+            result_->setText(QStringLiteral("已保存到「文件 → 我的 iPad → FreeRouting」\n") + out);
+            log_line(QStringLiteral("done %1").arg(out));
+        }
+        else
+        {
+            status_->setText(QStringLiteral("失败，退出码 %1，详情见 freerouting-ios.log").arg(rc));
+            log_line(QStringLiteral("failed rc=%1").arg(rc));
+        }
     }
 
     QPushButton* pick_ = nullptr;
@@ -252,7 +256,6 @@ namespace ios {
 int fr_ios_main(int argc, char** argv)
 {
     QDir().mkpath(docs_dir());
-    QFile::remove(log_path());
     // The router explains itself on stderr and that stream would otherwise end
     // up nowhere on a device, so fold it into the same log.
     if (std::FILE* f = std::fopen(log_path().toUtf8().constData(), "a"))
