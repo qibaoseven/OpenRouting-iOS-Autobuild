@@ -20,6 +20,7 @@
 #include <QWidget>
 
 #include <cstdio>
+#include <unistd.h>
 #include <thread>
 
 #include "autoroute2/progress.h"
@@ -30,9 +31,17 @@ namespace {
 // visible in the Files app because UIFileSharingEnabled is set. On a device
 // there is no console to read, so this file is the only way to see what
 // happened when something goes wrong.
+QString docs_dir()
+{
+    // QStandardPaths::writableLocation(DocumentsLocation) returns a nested,
+    // non-existent path when the app runs inside a LiveContainer style sandbox
+    // wrapper, so derive it from the home directory the process actually got.
+    return QDir::homePath() + QStringLiteral("/Documents");
+}
+
 QString log_path()
 {
-    return QDir::homePath() + QStringLiteral("/Documents/freerouting-ios.log");
+    return docs_dir() + QStringLiteral("/freerouting-ios.log");
 }
 
 void log_line(const QString& text)
@@ -144,7 +153,28 @@ private:
             log_line(QStringLiteral("pick cancelled"));
             return;
         }
-        dsn_ = file;
+        // A file chosen through the document picker lives in the provider's
+        // container and needs a security scoped resource to be read; copying it
+        // in once avoids that whole class of failures during routing.
+        const QFileInfo info(file);
+        log_line(QStringLiteral("picked %1 (%2 bytes, readable=%3)")
+                     .arg(file).arg(info.size()).arg(info.isReadable() ? "yes" : "no"));
+        QString local = file;
+        if (!info.absolutePath().startsWith(QDir::homePath()))
+        {
+            const QString target = docs_dir() + QLatin1Char('/') + info.fileName();
+            QFile::remove(target);
+            if (QFile::copy(file, target))
+            {
+                local = target;
+                log_line(QStringLiteral("copied to %1").arg(target));
+            }
+            else
+            {
+                log_line(QStringLiteral("copy failed, routing the picked file in place"));
+            }
+        }
+        dsn_ = local;
         path_->setText(file);
         start_->setEnabled(true);
         status_->clear();
@@ -164,9 +194,11 @@ private:
         result_->clear();
 
         const QString base = QFileInfo(dsn_).completeBaseName();
-        const QString out = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
-            + QLatin1Char('/') + base + QStringLiteral(".ses");
-        log_line(QStringLiteral("route ") + dsn_ + QStringLiteral(" -> ") + out);
+        QDir().mkpath(docs_dir());
+        const QString out = docs_dir() + QLatin1Char('/') + base + QStringLiteral(".ses");
+        log_line(QStringLiteral("route %1 -> %2 (out dir writable=%3)")
+                     .arg(dsn_, out)
+                     .arg(QFileInfo(docs_dir()).isWritable() ? "yes" : "no"));
 
         autoroute2::progress::set_handler([this](const char* event, const char* stage, int pass_no,
                                                     int total, int unrouted, const char* message) {
@@ -202,6 +234,10 @@ private:
                 running_ = false;
                 pick_->setEnabled(true);
                 start_->setEnabled(true);
+                log_line(QStringLiteral("router returned %1, ses exists=%2 size=%3")
+                             .arg(rc)
+                             .arg(QFileInfo::exists(target) ? "yes" : "no")
+                             .arg(QFileInfo(target).size()));
                 if (rc == 0 && QFileInfo::exists(target))
                 {
                     bar_->setValue(100);
@@ -234,8 +270,15 @@ namespace ios {
 
 int fr_ios_main(int argc, char** argv)
 {
-    QDir().mkpath(QDir::homePath() + QStringLiteral("/Documents"));
+    QDir().mkpath(docs_dir());
     QFile::remove(log_path());
+    // The router explains itself on stderr and that stream would otherwise end
+    // up nowhere on a device, so fold it into the same log.
+    if (std::FILE* f = std::fopen(log_path().toUtf8().constData(), "a"))
+    {
+        dup2(fileno(f), fileno(stderr));
+        dup2(fileno(f), fileno(stdout));
+    }
     log_line(QStringLiteral("=== start"));
     QStringList argv_list;
     for (int i = 0; i < argc; ++i)
