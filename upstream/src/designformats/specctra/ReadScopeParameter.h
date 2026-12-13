@@ -24,6 +24,10 @@ public:
     QString host_version{};
     bool dsn_file_generated_by_host = false;
     bool board_outline_ok = false;
+    // Set when the (network scope is read before (library, which happens in some
+    // KiCad exports. Component placement needs the package library, so the insert
+    // is postponed until the whole file has been read.
+    bool components_deferred = false;
     java::util::Collection<java::Array<QString>>* constants = nullptr;
     board::Communication_SpecctraParserInfo_WriteResolution* write_resolution = nullptr;
     designformats::specctra::CoordinateTransform* coordinate_transform = nullptr;

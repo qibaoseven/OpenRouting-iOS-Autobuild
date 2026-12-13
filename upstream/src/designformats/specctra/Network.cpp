@@ -146,7 +146,15 @@ bool Network::read_scope(designformats::specctra::ReadScopeParameter* p_par) {
     this->insert_via_rules(via_rules, java::narrow<board::BasicBoard*>(p_par->board_handling->get_routing_board()));
     this->insert_net_classes(classes, java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
     this->insert_class_pairs(class_class_list, java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
-    this->insert_compoments(java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
+    if (p_par->board_handling->get_routing_board()->library->packages == nullptr) {
+        // (library can appear after (network; the packages are created there.
+        // Insert the placements once the whole file has been read instead of
+        // dereferencing a null package list here.
+        std::cerr << "network: package library not read yet, deferring components\n";
+        p_par->components_deferred = true;
+    } else {
+        this->insert_compoments(java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
+    }
     this->insert_logical_parts(java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
     return java::fr_num(true);
 }
@@ -1074,6 +1082,10 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
     if (routing_board == nullptr)
     {
         std::cerr << "insert_component: board is null, skipped\n";
+        return;
+    }
+    if (routing_board->library->packages == nullptr) {
+        std::cerr << "insert_component: no package library, " << p_location->name.toStdString() << " skipped\n";
         return;
     }
     library::Package* curr_front_package = java::narrow<library::Package*>(routing_board->library->packages->get(p_lib_key, java::fr_num(true)));

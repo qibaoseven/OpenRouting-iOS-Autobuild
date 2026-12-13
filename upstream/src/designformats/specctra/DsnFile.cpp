@@ -1,4 +1,7 @@
 #include "designformats/specctra/DsnFile.h"
+
+#include <iostream>
+#include "designformats/specctra/Network.h"
 #include "designformats/specctra/fr_package.h"
 #include "datastructures/IndentFileWriter.h"
 #include "board/BasicBoard.h"
@@ -97,6 +100,11 @@ designformats::specctra::DsnFile_ReadResult* DsnFile::read(java::io::InputStream
     }
     designformats::specctra::ReadScopeParameter* read_scope_par = java::narrow<designformats::specctra::ReadScopeParameter*>(new designformats::specctra::ReadScopeParameter(scanner, p_board_handling, p_observers, p_item_id_no_generator, p_test_level));
     bool read_ok = java::fr_num(designformats::specctra::Keyword::PCB_SCOPE->read_scope(java::narrow<designformats::specctra::ReadScopeParameter*>(read_scope_par)));
+    if (read_ok && read_scope_par->components_deferred) {
+        std::cerr << "dsn: inserting deferred components now that the library is known\n";
+        designformats::specctra::Network::insert_compoments(
+            java::narrow<designformats::specctra::ReadScopeParameter*>(read_scope_par));
+    }
     designformats::specctra::DsnFile_ReadResult* result = nullptr;
     if (read_ok) {
         (java::fr_assign(result, designformats::specctra::DsnFile_ReadResult::OK));
