@@ -24,16 +24,47 @@ env:
   DSN: testdata/Creepage-relay-slot-garland.dsn
 
 jobs:
+  # Four tiers, four runners, in parallel. Public repo, so the machine minutes
+  # are free; wall time is what costs. Each tier hands its ipa to the publish
+  # job instead of pushing itself, because four jobs force-pushing the same
+  # branch would clobber each other.
   ios:
-    name: iOS (unsigned .ipa)
+    name: iOS ${{ matrix.slug }} (minOS ${{ matrix.minos }}, -mcpu ${{ matrix.mcpu }})
     runs-on: macos-latest
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # minos: oldest iOS the binary installs on
+          # mcpu:  -mcpu baseline = oldest chip that tier must run on
+          - slug: a8x
+            minos: "14.0"
+            mcpu: apple-a8
+            label: "FR A8X+"
+            bundle: com.qibaoseven.freeRouting
+          - slug: ios17
+            minos: "17.0"
+            mcpu: apple-a12
+            label: "FR iOS17"
+            bundle: com.qibaoseven.freeRouting.ios17
+          - slug: ios26
+            minos: "26.0"
+            mcpu: apple-a12
+            label: "FR iOS26"
+            bundle: com.qibaoseven.freeRouting.ios26
+          - slug: m4
+            minos: "17.0"
+            mcpu: apple-m4
+            label: "FR M4"
+            bundle: com.qibaoseven.freeRouting.m4
     steps:
       - uses: actions/checkout@v4
 
       # Caches are immutable once written, so a fixed key per Qt version is the
       # whole point: once this key exists every later run restores in seconds
-      # and skips both aqt and the 400 MB download.
+      # and skips both aqt and the 400 MB download. Four jobs may race to save
+      # it on a cold key; whoever loses just warns and reads the winner's copy.
       - name: Restore the Qt toolchains
         id: qt-cache
         uses: actions/cache@v4
@@ -72,8 +103,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: ccache-ios-${{ github.sha }}
+          key: ccache-ios-${{ matrix.slug }}-${{ github.sha }}
           restore-keys: |
+            ccache-ios-${{ matrix.slug }}-
             ccache-ios-
 
       - name: Enable ccache if available
@@ -95,98 +127,103 @@ jobs:
       # -mcpu is the build's floor: code is tuned for the oldest chip a tier has
       # to support, and later chips run it because they are a superset. Not every
       # clang knows every core name, so ask before using one instead of letting a
-      # bad flag kill four builds.
+      # bad flag kill the build.
       - name: Probe -mcpu support
         run: |
           SDK=$(xcrun -sdk iphoneos --show-sdk-path)
-          : > mcpu-support.txt
-          for cpu in apple-a8 apple-a10 apple-a12 apple-a13 apple-m4; do
-            if printf 'int x;\n' | xcrun clang -arch arm64 -isysroot "$SDK" -x c - -c -o /dev/null -mcpu=$cpu 2>/dev/null; then
-              echo "OK   -mcpu=$cpu" >> mcpu-support.txt
-            else
-              echo "MISS -mcpu=$cpu" >> mcpu-support.txt
-            fi
-          done
-          cat mcpu-support.txt
+          if printf 'int x;\n' | xcrun clang -arch arm64 -isysroot "$SDK" -x c - -c -o /dev/null -mcpu=${{ matrix.mcpu }} 2>/dev/null; then
+            echo "clang knows -mcpu=${{ matrix.mcpu }}"
+            echo "FR_IOS_MCPU=${{ matrix.mcpu }}" >> "$GITHUB_ENV"
+          else
+            echo "clang does not know ${{ matrix.mcpu }}, building generic arm64 for this tier"
+          fi
 
-      - name: Build one binary per device tier
+      - name: Configure with the iOS spec
         working-directory: upstream
         run: |
-          set -uo pipefail
+          set -x
           export PATH="$HOME/Qt/6.8.0/ios/bin:$PATH"
-          mkdir -p ../out
+          export FR_IOS_MIN_OS="${{ matrix.minos }}"
+          qmake -v
           extra=""
-          if [ -n "${HAVE_CCACHE:-}" ]; then extra="CONFIG+=ccache"; fi
+          if [ -n "$HAVE_CCACHE" ]; then extra="CONFIG+=ccache"; fi
+          qmake -spec macx-ios-clang $extra freeRouting.pro > "../ios-qmake-${{ matrix.slug }}.log" 2>&1
+          echo "qmake exit=$?"
+          tail -20 "../ios-qmake-${{ matrix.slug }}.log"
 
-          while IFS='|' read -r slug minos mcpu label bundle; do
-            [ -z "$slug" ] && continue
-            echo "::group::$slug  minOS=$minos  mcpu=$mcpu  $label"
+      - name: Patch the generated Xcode project
+        run: python3 .github/patch_pbxproj.py upstream/freeRouting.xcodeproj/project.pbxproj
 
-            # Everything that carries the previous tier's flags has to go: make
-            # and Xcode reuse objects by timestamp, so a changed deployment
-            # target or -mcpu would otherwise be silently ignored.
-            rm -rf freeRouting.xcodeproj Makefile .qmake.stash Release-iphoneos "dd-$slug"
+      - name: Build with xcodebuild
+        working-directory: upstream
+        run: |
+          xcodebuild -project freeRouting.xcodeproj -scheme freeRouting \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            IPHONEOS_DEPLOYMENT_TARGET="${{ matrix.minos }}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > "../ios-build-${{ matrix.slug }}.log" 2>&1 || echo "xcodebuild failed"
+          tail -20 "../ios-build-${{ matrix.slug }}.log"
 
-            export FR_IOS_MIN_OS="$minos"
-            if grep -qx "OK   -mcpu=$mcpu" ../mcpu-support.txt; then
-              export FR_IOS_MCPU="$mcpu"
-            else
-              export FR_IOS_MCPU=""
-              echo "clang does not know $mcpu, building generic arm64 for this tier"
-            fi
+      - name: Package unsigned ipa
+        run: |
+          set -x
+          SLUG=${{ matrix.slug }}
+          APP=upstream/Release-iphoneos/freeRouting.app
+          mkdir -p out
+          {
+            echo "## $SLUG  minOS=${{ matrix.minos }}  mcpu=${FR_IOS_MCPU:-generic}"
+            ls -la "$APP"
+            find "$APP" -maxdepth 2 | head -40
+          } > package-$SLUG.log 2>&1
+          test -f "$APP/Info.plist" || { echo "bundle has no Info.plist, refusing to package" | tee -a package-$SLUG.log; exit 1; }
 
-            qmake -spec macx-ios-clang $extra freeRouting.pro > "../ios-qmake-$slug.log" 2>&1 \
-              || { echo "qmake failed for $slug"; cat "../ios-qmake-$slug.log"; echo "::endgroup::"; continue; }
+          # Each tier gets its own identity so several of them can sit on the
+          # same device; the A8X tier keeps the original id and stays an
+          # in-place upgrade of 1.5.
+          plutil -replace CFBundleIdentifier -string "${{ matrix.bundle }}" "$APP/Info.plist"
+          plutil -replace CFBundleDisplayName -string "${{ matrix.label }}" "$APP/Info.plist"
+          plutil -replace MinimumOSVersion -string "${{ matrix.minos }}" "$APP/Info.plist"
+          plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|DisplayName|MinimumOSVersion' | tee -a package-$SLUG.log
 
-            python3 ../.github/patch_pbxproj.py freeRouting.xcodeproj/project.pbxproj
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" Payload/
+          # An unsigned ipa is just Payload/<name>.app zipped up; exportArchive
+          # would try to sign it and fail without a certificate.
+          zip -qry out/freeRouting-1.6-$SLUG.ipa Payload
+          unzip -l out/freeRouting-1.6-$SLUG.ipa | tail -3 | tee -a package-$SLUG.log
+          ls -la out
 
-            xcodebuild -project freeRouting.xcodeproj -scheme freeRouting \
-              -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-              -derivedDataPath "dd-$slug" \
-              IPHONEOS_DEPLOYMENT_TARGET="$minos" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-              build > "../ios-build-$slug.log" 2>&1
-            echo "xcodebuild exit=$?"
-            tail -5 "../ios-build-$slug.log"
+      - name: Hand the ipa to the publish job
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ matrix.slug }}
+          path: |
+            out/*.ipa
+            ios-build-${{ matrix.slug }}.log
+            ios-qmake-${{ matrix.slug }}.log
+            package-${{ matrix.slug }}.log
+          if-no-files-found: warn
 
-            APP=Release-iphoneos/freeRouting.app
-            {
-              echo "## $slug  minOS=$minos  mcpu=${FR_IOS_MCPU:-generic}"
-              ls -la "$APP" 2>&1
-            } > "../package-$slug.log" 2>&1
+  # One writer for builds/ios: the tiers are independent, so a broken one must
+  # not stop the others from shipping.
+  publish:
+    name: publish builds/ios
+    runs-on: ubuntu-latest
+    needs: ios
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
 
-            if [ ! -f "$APP/Info.plist" ]; then
-              echo "no Info.plist for $slug, nothing to package" | tee -a "../package-$slug.log"
-              echo "::endgroup::"
-              continue
-            fi
-
-            # Each tier gets its own identity so several of them can sit on the
-            # same device; the A8X tier keeps the original id and stays an
-            # in-place upgrade of 1.5.
-            plutil -replace CFBundleIdentifier -string "$bundle" "$APP/Info.plist"
-            plutil -replace CFBundleDisplayName -string "$label" "$APP/Info.plist"
-            plutil -replace MinimumOSVersion -string "$minos" "$APP/Info.plist"
-            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|DisplayName|MinimumOSVersion' | tee -a "../package-$slug.log"
-
-            rm -rf Payload && mkdir -p Payload
-            cp -R "$APP" Payload/
-            # An unsigned ipa is just Payload/<name>.app zipped up; exportArchive
-            # would try to sign it and fail without a certificate.
-            zip -qry "../out/freeRouting-1.6-$slug.ipa" Payload
-            unzip -l "../out/freeRouting-1.6-$slug.ipa" | tail -3 | tee -a "../package-$slug.log"
-            echo "::endgroup::"
-          done <<'TABLE'
-          a8x|14.0|apple-a8|FR A8X+|com.qibaoseven.freeRouting
-          ios17|17.0|apple-a12|FR iOS17|com.qibaoseven.freeRouting.ios17
-          ios26|26.0|apple-a12|FR iOS26|com.qibaoseven.freeRouting.ios26
-          m4|17.0|apple-m4|FR M4|com.qibaoseven.freeRouting.m4
-          TABLE
-
-          ls -la ../out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ios-*
+          path: artifacts
+          merge-multiple: true
 
       - name: Summarise the tiers
         run: |
+          ls -la artifacts || true
           {
             echo "| file | min iOS | -mcpu | oldest device |"
             echo "| --- | --- | --- | --- |"
@@ -195,15 +232,17 @@ jobs:
             echo "| freeRouting-1.6-ios26.ipa | 26.0 | apple-a12 | iPad 8 / iPhone 11 |"
             echo "| freeRouting-1.6-m4.ipa | 17.0 | apple-m4 | iPad Pro M4 |"
             echo
-            echo "clang -mcpu support on this runner:"
-            echo '```'
-            cat mcpu-support.txt
-            echo '```'
+            echo "Bundle ids: the base tier keeps com.qibaoseven.freeRouting (in-place"
+            echo "upgrade of 1.5); the others are suffixed so all four can live together."
+            for f in artifacts/package-*.log; do
+              echo
+              echo "## $f"
+              grep -E 'mcpu|CFBundleIdentifier|MinimumOSVersion' "$f" || true
+            done
           } > tiers.md
           cat tiers.md
 
       - name: Publish
-        if: always()
         env:
           BRANCH: builds/ios
-        run: bash .github/publish.sh "$BRANCH" out/*.ipa ios-build-*.log ios-qmake-*.log package-*.log tiers.md
+        run: bash .github/publish.sh "$BRANCH" artifacts/*.ipa artifacts/*.log tiers.md
