@@ -1,4 +1,6 @@
 #include "designformats/specctra/Network.h"
+
+#include <iostream>
 #include "designformats/specctra/fr_package.h"
 #include "geometry/planar/IntPoint.h"
 #include "geometry/planar/Point.h"
@@ -1057,7 +1059,23 @@ library::Package* Network::search_lib_package(QString p_part_name, java::util::C
 }
 
 void Network::insert_component(designformats::specctra::ComponentPlacement_ComponentLocation* p_location, QString p_lib_key, designformats::specctra::ReadScopeParameter* p_par) {
+    // A malformed or unusual placement entry used to walk straight into a null
+    // dereference and take the whole import down with a SIGSEGV, which is
+    // indistinguishable from a hang on a device. Bail out loudly instead.
+    if (p_location == nullptr || p_par == nullptr || p_par->board_handling == nullptr)
+    {
+        std::cerr << "insert_component: no location or no board handling, skipped\n";
+        return;
+    }
+    std::cerr << "insert_component: " << p_location->name.toStdString()
+              << " lib=" << p_lib_key.toStdString()
+              << " pins=" << (p_location->pin_infos != nullptr ? p_location->pin_infos->size() : -1) << "\n";
     board::RoutingBoard* routing_board = java::narrow<board::RoutingBoard*>(p_par->board_handling->get_routing_board());
+    if (routing_board == nullptr)
+    {
+        std::cerr << "insert_component: board is null, skipped\n";
+        return;
+    }
     library::Package* curr_front_package = java::narrow<library::Package*>(routing_board->library->packages->get(p_lib_key, java::fr_num(true)));
     library::Package* curr_back_package = java::narrow<library::Package*>(routing_board->library->packages->get(p_lib_key, java::fr_num(false)));
     if ((java::fr_eq(curr_front_package, nullptr) || java::fr_eq(curr_back_package, nullptr))) {
@@ -1065,7 +1083,7 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
         return;
     }
     geometry::planar::IntPoint* component_location = nullptr;
-    if ((!java::fr_eq(p_location->coor, nullptr))) {
+    if ((!java::fr_eq(p_location->coor, nullptr)) && (!java::fr_eq(p_par->coordinate_transform, nullptr))) {
         (java::fr_assign(component_location, p_par->coordinate_transform->dsn_to_board(p_location->coor)->round()));
     } else {
         (java::fr_assign(component_location, nullptr));
@@ -1082,9 +1100,18 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
     } else {
         (java::fr_assign(fixed_state, board::FixedState::UNFIXED));
     }
-    library::Package* curr_package = java::narrow<library::Package*>(new_component->get_package());
+    library::Package* curr_package = new_component != nullptr
+        ? java::narrow<library::Package*>(new_component->get_package()) : nullptr;
+    if (curr_package == nullptr) {
+        std::cerr << "insert_component: " << p_location->name.toStdString()
+                  << " has no package, pins skipped\n";
+        return;
+    }
     for (int32_t i = 0; (java::fr_cmp(i, curr_package->pin_count()) < 0); ++i) {
         library::Package_Pin* curr_pin = java::narrow<library::Package_Pin*>(curr_package->get_pin(java::fr_num(i)));
+        if (curr_pin == nullptr) {
+            continue;
+        }
         library::Padstack* curr_padstack = java::narrow<library::Padstack*>(routing_board->library->padstacks->get(curr_pin->padstack_no));
         if (java::fr_eq(curr_padstack, nullptr)) {
             java::lang::System::out.println(QString::fromUtf8("\x4e\x65\x74\x77\x6f\x72\x6b\x2e\x69\x6e\x73\x65\x72\x74\x5f\x63\x6f\x6d\x70\x6f\x6e\x65\x6e\x74\x3a\x20\x70\x69\x6e\x20\x70\x61\x64\x73\x74\x61\x63\x6b\x20\x6e\x6f\x74\x20\x66\x6f\x75\x6e\x64", 48));
@@ -1094,6 +1121,11 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
         java::util::Collection<java::lang::Integer*>* net_numbers = java::narrow<java::util::Collection<java::lang::Integer*>*>(new java::util::LinkedList<java::lang::Integer*>());
         for (auto* fr_fe_curr_pin_net : java::iterate(pin_nets)) {
             designformats::specctra::Net* curr_pin_net = java::narrow<designformats::specctra::Net*>(fr_fe_curr_pin_net);
+            if (curr_pin_net == nullptr || curr_pin_net->id == nullptr) {
+                std::cerr << "insert_component: net without an id on "
+                          << p_location->name.toStdString() << "." << curr_pin->name.toStdString() << ", skipped\n";
+                continue;
+            }
 {
             rules::Net* curr_board_net = java::narrow<rules::Net*>(routing_board->rules->nets->get(curr_pin_net->id->name, java::fr_num(curr_pin_net->id->subnet_number)));
             if (java::fr_eq(curr_board_net, nullptr)) {
@@ -1125,7 +1157,9 @@ void Network::insert_component(designformats::specctra::ComponentPlacement_Compo
             (java::fr_assign(net_class, routing_board->rules->get_default_net_class()));
         }
         int32_t clearance_class = java::fr_num(-1);
-        designformats::specctra::ComponentPlacement_ItemClearanceInfo* pin_info = java::narrow<designformats::specctra::ComponentPlacement_ItemClearanceInfo*>(p_location->pin_infos->get(curr_pin->name));
+        designformats::specctra::ComponentPlacement_ItemClearanceInfo* pin_info = p_location->pin_infos != nullptr
+            ? java::narrow<designformats::specctra::ComponentPlacement_ItemClearanceInfo*>(p_location->pin_infos->get(curr_pin->name))
+            : nullptr;
         if ((!java::fr_eq(pin_info, nullptr))) {
             (java::fr_assign(clearance_class, routing_board->rules->clearance_matrix->get_no(pin_info->clearance_class)));
         }
