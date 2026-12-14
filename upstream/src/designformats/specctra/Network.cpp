@@ -663,13 +663,19 @@ void Network::insert_net_classes(java::util::Collection<designformats::specctra:
     for (auto* fr_fe_curr_class : java::iterate(p_net_classes)) {
         designformats::specctra::NetClass* curr_class = java::narrow<designformats::specctra::NetClass*>(fr_fe_curr_class);
 {
+        std::cerr << "net class: [" << curr_class->name.toStdString() << "] begin\n";
         Network::insert_net_class(java::narrow<designformats::specctra::NetClass*>(curr_class), java::narrow<designformats::specctra::LayerStructure*>(p_par->layer_structure), java::narrow<board::BasicBoard*>(routing_board), java::narrow<designformats::specctra::CoordinateTransform*>(p_par->coordinate_transform), java::fr_num(p_par->via_at_smd_allowed));
     }
     }
 }
 
 void Network::insert_net_class(designformats::specctra::NetClass* p_class, designformats::specctra::LayerStructure* p_layer_structure, board::BasicBoard* p_board, designformats::specctra::CoordinateTransform* p_coordinate_transform, bool p_via_at_smd_allowed) {
+    std::cerr << "net class: appending to board rules\n";
     rules::NetClass* board_net_class = java::narrow<rules::NetClass*>(p_board->rules->append_net_class(p_class->name));
+    std::cerr << "net class: appended, board class=" << (board_net_class != nullptr ? "ok" : "null") << "\n";
+    if (board_net_class == nullptr) {
+        return;
+    }
     if ((!java::fr_eq(p_class->trace_clearance_class, nullptr))) {
         int32_t trace_clearance_class = java::fr_num(p_board->rules->clearance_matrix->get_no(p_class->trace_clearance_class));
         if ((java::fr_cmp(trace_clearance_class, 0) >= 0)) {
@@ -704,6 +710,7 @@ void Network::insert_net_class(designformats::specctra::NetClass* p_class, desig
         }
     }
     }
+    std::cerr << "net class: applying rules\n";
     bool clearance_rule_found = java::fr_num(false);
     for (auto* fr_fe_curr_rule : java::iterate(p_class->rules)) {
         designformats::specctra::Rule* curr_rule = java::narrow<designformats::specctra::Rule*>(fr_fe_curr_rule);
@@ -748,21 +755,26 @@ void Network::insert_net_class(designformats::specctra::NetClass* p_class, desig
         }
     }
     }
+    std::cerr << "net class: rules done\n";
     board_net_class->set_pull_tight(java::fr_num(p_class->pull_tight));
     board_net_class->set_shove_fixed(java::fr_num(p_class->shove_fixed));
     bool via_infos_created = java::fr_num(false);
     if ((clearance_rule_found && (!java::fr_eq(board_net_class, p_board->rules->get_default_net_class())))) {
+        std::cerr << "net class: creating default via infos\n";
         Network::create_default_via_infos(java::narrow<board::BasicBoard*>(p_board), java::narrow<rules::NetClass*>(board_net_class), java::fr_num(p_via_at_smd_allowed));
         (java::fr_assign(via_infos_created, true));
     }
     if (!p_class->use_via->isEmpty()) {
+        std::cerr << "net class: creating via rule\n";
         Network::create_via_rule(p_class->use_via, java::narrow<rules::NetClass*>(board_net_class), java::narrow<board::BasicBoard*>(p_board), java::fr_num(p_via_at_smd_allowed));
+        std::cerr << "net class: via rule done\n";
     } else     if (via_infos_created) {
         p_board->rules->create_default_via_rule(java::narrow<rules::NetClass*>(board_net_class), board_net_class->get_name());
     }
     if (!p_class->use_layer->isEmpty()) {
         Network::create_active_trace_layers(p_class->use_layer, java::narrow<designformats::specctra::LayerStructure*>(p_layer_structure), java::narrow<rules::NetClass*>(board_net_class));
     }
+    std::cerr << "net class: [" << p_class->name.toStdString() << "] done\n";
 }
 
 void Network::insert_class_pairs(java::util::Collection<designformats::specctra::NetClass_ClassClass*>* p_class_classes, designformats::specctra::ReadScopeParameter* p_par) {
