@@ -38,11 +38,14 @@ rules::NetClass* NetClasses::append(QString p_name, board::LayerStructure* p_lay
 rules::NetClass* NetClasses::append(board::LayerStructure* p_layer_structure, rules::ClearanceMatrix* p_clearance_matrix, java::util::Locale p_locale) {
     java::util::ResourceBundle resources = java::util::ResourceBundle::getBundle(QString::fromUtf8("\x72\x75\x6c\x65\x73\x2e\x72\x65\x73\x6f\x75\x72\x63\x65\x73\x2e\x44\x65\x66\x61\x75\x6c\x74", 23), p_locale);
     QString name_front = resources.getString(QString::fromUtf8("\x63\x6c\x61\x73\x73", 5));
+    // integer++ on a boxed Integer pointer is pointer arithmetic in C++, not
+    // the Java unbox/increment/box it looks like: it walked off the object and
+    // the toString() dereference below segfaulted. Count in a plain int.
     QString new_name = nullptr;
-    java::lang::Integer* index = java::lang::Integer::valueOf(java::fr_num(0));
+    int32_t index = 0;
     for (; ; ) {
         ++index;
-        (java::fr_assign(new_name, (name_front + index->toString())));
+        (java::fr_assign(new_name, (name_front + QString::number(index))));
         if (java::fr_eq(this->get(new_name), nullptr)) {
             break;
         }
