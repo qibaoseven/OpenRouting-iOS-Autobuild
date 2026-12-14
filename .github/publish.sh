@@ -10,8 +10,21 @@ git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 mkdir -p /tmp/publish
+# GitHub rejects any single file over 100 MB (GH001), and a debug build of this
+# binary blows past that. Compress anything large instead of failing the push,
+# and say which file it was so the limit is never a mystery again.
 for f in "$@"; do
-  [ -e "$f" ] && cp -v "$f" /tmp/publish/ || echo "missing: $f"
+  if [ ! -e "$f" ]; then
+    echo "missing: $f"
+    continue
+  fi
+  size=$(stat -c%s "$f" 2>/dev/null || stat -f%z "$f")
+  if [ "$size" -gt 50000000 ]; then
+    echo "compressing $(basename "$f") (${size} bytes, over the 50 MB publish limit)"
+    gzip -9 -c "$f" > "/tmp/publish/$(basename "$f").gz"
+  else
+    cp -v "$f" /tmp/publish/
+  fi
 done
 
 if [ -z "$(ls -A /tmp/publish 2>/dev/null)" ]; then

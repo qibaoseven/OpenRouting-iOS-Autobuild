@@ -86,8 +86,21 @@ jobs:
           } > bigboard.log 2>&1
           tail -60 bigboard.log
 
+      # force_debug_info makes this binary far bigger than GitHub accepts in a
+      # push, so publish a stripped copy: the backtrace we care about is already
+      # captured in bigboard.log.
+      - name: Strip the binary for publishing
+        if: always()
+        run: |
+          mkdir -p out
+          if [ -f upstream/bin/freeRouting ]; then
+            cp upstream/bin/freeRouting out/freeRouting
+            strip --strip-all out/freeRouting || true
+            ls -la upstream/bin/freeRouting out/freeRouting
+          fi
+
       - name: Publish
         if: always()
         env:
           BRANCH: builds/qt6
-        run: bash .github/publish.sh "$BRANCH" upstream/bin/freeRouting progress.ndjson autoroute.stderr build.log bigboard.log
+        run: bash .github/publish.sh "$BRANCH" out/freeRouting progress.ndjson autoroute.stderr build.log bigboard.log
