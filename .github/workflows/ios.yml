@@ -36,23 +36,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # minos: oldest iOS the binary installs on
-          # mcpu:  -mcpu baseline = oldest chip that tier must run on
-          - slug: a8x
-            minos: "14.0"
-            mcpu: apple-a8
-            label: "FR A8X+"
-            bundle: com.qibaoseven.freeRouting
-          - slug: ios17
-            minos: "17.0"
-            mcpu: apple-a12
-            label: "FR iOS17"
-            bundle: com.qibaoseven.freeRouting.ios17
-          - slug: ios26
-            minos: "26.0"
-            mcpu: apple-a12
-            label: "FR iOS26"
-            bundle: com.qibaoseven.freeRouting.ios26
+          # Only the M4 tier is built for now: it is what the test iPad runs, and
+          # a single job means one queue slot and one cache to warm.
+          # Re-enable the others by uncommenting them.
+          # - slug: a8x
+          #   minos: "14.0"
+          #   mcpu: apple-a8
+          #   label: "FR A8X+"
+          #   bundle: com.qibaoseven.freeRouting
+          # - slug: ios17
+          #   minos: "17.0"
+          #   mcpu: apple-a12
+          #   label: "FR iOS17"
+          #   bundle: com.qibaoseven.freeRouting.ios17
+          # - slug: ios26
+          #   minos: "26.0"
+          #   mcpu: apple-a12
+          #   label: "FR iOS26"
+          #   bundle: com.qibaoseven.freeRouting.ios26
           - slug: m4
             minos: "17.0"
             mcpu: apple-m4
@@ -215,7 +216,7 @@ jobs:
       - name: Collect the tier branches
         run: |
           mkdir -p artifacts
-          for slug in a8x ios17 ios26 m4; do
+          for slug in m4; do
             if git fetch -q origin "builds/ios-$slug:refs/remotes/origin/builds/$slug"; then
               for f in $(git ls-tree -r --name-only "refs/remotes/origin/builds/$slug"); do
                 git show "refs/remotes/origin/builds/$slug:$f" > "artifacts/$f"

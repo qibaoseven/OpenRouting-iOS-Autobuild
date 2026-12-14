@@ -1,4 +1,5 @@
 #pragma once
+#include <QVector>
 #include "jcompat/jcompat.h"
 #include "fr_fwd.h"
 
@@ -28,6 +29,12 @@ public:
     // KiCad exports. Component placement needs the package library, so the insert
     // is postponed until the whole file has been read.
     bool components_deferred = false;
+    // A net may carry its own (rule (width ...)). Applying it while the net is
+    // being read needs the default net class, but the (class ...) scopes are
+    // only inserted after the whole (network block is parsed, so the width is
+    // recorded here and applied at the end of the scope instead.
+    QVector<QString> deferred_width_net_names;
+    QVector<int32_t> deferred_width_net_values;
     java::util::Collection<java::Array<QString>>* constants = nullptr;
     board::Communication_SpecctraParserInfo_WriteResolution* write_resolution = nullptr;
     designformats::specctra::CoordinateTransform* coordinate_transform = nullptr;

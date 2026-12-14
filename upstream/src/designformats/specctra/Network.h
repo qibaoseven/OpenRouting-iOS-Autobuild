@@ -14,7 +14,7 @@ public:
     static void write_net_classes(designformats::specctra::WriteScopeParameter* p_par);
     static void write_net_class(rules::NetClass* p_net_class, designformats::specctra::WriteScopeParameter* p_par);
     static void write_circuit(rules::NetClass* p_net_class, designformats::specctra::WriteScopeParameter* p_par);
-    virtual bool read_net_scope(designformats::specctra::Scanner* p_scanner, designformats::specctra::NetList* p_net_list, board::RoutingBoard* p_board, designformats::specctra::CoordinateTransform* p_coordinate_transform, designformats::specctra::LayerStructure* p_layer_structure, java::util::Locale p_locale);
+    virtual bool read_net_scope(designformats::specctra::Scanner* p_scanner, designformats::specctra::NetList* p_net_list, board::RoutingBoard* p_board, designformats::specctra::CoordinateTransform* p_coordinate_transform, designformats::specctra::LayerStructure* p_layer_structure, java::util::Locale p_locale, designformats::specctra::ReadScopeParameter* p_par);
     static java::util::Collection<java::util::Collection<designformats::specctra::Net_Pin*>*>* create_ordered_subnets(java::util::Collection<designformats::specctra::Net_Pin*>* p_pin_list);
     static bool read_net_pins(designformats::specctra::Scanner* p_scanner, java::util::Collection<designformats::specctra::Net_Pin*>* p_pin_list);
     static rules::ViaInfo* read_via_info(designformats::specctra::Scanner* p_scanner, board::BasicBoard* p_board);

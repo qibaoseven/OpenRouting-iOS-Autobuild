@@ -112,7 +112,7 @@ bool Network::read_scope(designformats::specctra::ReadScopeParameter* p_par) {
         }
         if (java::fr_eq(prev_token, OPEN_BRACKET)) {
             if (java::fr_eq(next_token, designformats::specctra::Keyword::NET)) {
-                this->read_net_scope(java::narrow<designformats::specctra::Scanner*>(p_par->scanner), java::narrow<designformats::specctra::NetList*>(p_par->netlist), java::narrow<board::RoutingBoard*>(p_par->board_handling->get_routing_board()), java::narrow<designformats::specctra::CoordinateTransform*>(p_par->coordinate_transform), java::narrow<designformats::specctra::LayerStructure*>(p_par->layer_structure), java::fr_deref(p_par->board_handling->get_locale()));
+                this->read_net_scope(java::narrow<designformats::specctra::Scanner*>(p_par->scanner), java::narrow<designformats::specctra::NetList*>(p_par->netlist), java::narrow<board::RoutingBoard*>(p_par->board_handling->get_routing_board()), java::narrow<designformats::specctra::CoordinateTransform*>(p_par->coordinate_transform), java::narrow<designformats::specctra::LayerStructure*>(p_par->layer_structure), java::fr_deref(p_par->board_handling->get_locale()), java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
             } else             if (java::fr_eq(next_token, designformats::specctra::Keyword::VIA)) {
                 rules::ViaInfo* curr_via_info = java::narrow<rules::ViaInfo*>(this->read_via_info(java::narrow<designformats::specctra::Scanner*>(p_par->scanner), java::narrow<board::BasicBoard*>(p_par->board_handling->get_routing_board())));
                 if (java::fr_eq(curr_via_info, nullptr)) {
@@ -148,6 +148,38 @@ bool Network::read_scope(designformats::specctra::ReadScopeParameter* p_par) {
     this->insert_via_rules(via_rules, java::narrow<board::BasicBoard*>(p_par->board_handling->get_routing_board()));
     std::cerr << "network: inserting net classes\n";
     this->insert_net_classes(classes, java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
+    {
+        // Per-net width rules win over the class default, so they land after the
+        // (class ...) scopes have been inserted and the default class exists.
+        for (int32_t i = 0; i < p_par->deferred_width_net_names.size(); ++i) {
+            const QString& net_name = p_par->deferred_width_net_names[i];
+            int32_t trace_halfwidth = p_par->deferred_width_net_values[i];
+            board::RoutingBoard* board = java::narrow<board::RoutingBoard*>(p_par->board_handling->get_routing_board());
+            rules::NetClass* default_net_rule = java::narrow<rules::NetClass*>(board->rules->get_default_net_class());
+            if (default_net_rule == nullptr) {
+                std::cerr << "network: no default class while applying width rules, skipped\n";
+                continue;
+            }
+            rules::NetClass* net_rule = java::narrow<rules::NetClass*>(board->rules->net_classes->find(trace_halfwidth, java::fr_num(default_net_rule->get_trace_clearance_class()), java::narrow<rules::ViaRule*>(default_net_rule->get_via_rule())));
+            if (java::fr_eq(net_rule, nullptr)) {
+                net_rule = java::narrow<rules::NetClass*>(board->rules->get_new_net_class(java::fr_deref(p_par->board_handling->get_locale())));
+            }
+            if (net_rule == nullptr) {
+                std::cerr << "network: could not create a class for width " << trace_halfwidth << "\n";
+                continue;
+            }
+            net_rule->set_trace_half_width(java::fr_num(trace_halfwidth));
+            java::util::Collection<rules::Net*>* board_nets = java::narrow<java::util::Collection<rules::Net*>*>(board->rules->nets->get(net_name));
+            int32_t applied = 0;
+            for (auto* fr_fe_net : java::iterate(board_nets)) {
+                rules::Net* board_net = java::narrow<rules::Net*>(fr_fe_net);
+                board_net->set_class(java::narrow<rules::NetClass*>(net_rule));
+                applied = applied + 1;
+            }
+            std::cerr << "network: net [" << net_name.toStdString() << "] half width "
+                      << trace_halfwidth << " applied to " << applied << " subnet(s)\n";
+        }
+    }
     std::cerr << "network: inserting class pairs\n";
     this->insert_class_pairs(class_class_list, java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
     std::cerr << "network: insert stages done\n";
@@ -291,7 +323,7 @@ void Network::write_circuit(rules::NetClass* p_net_class, designformats::specctr
     p_par->file->end_scope();
 }
 
-bool Network::read_net_scope(designformats::specctra::Scanner* p_scanner, designformats::specctra::NetList* p_net_list, board::RoutingBoard* p_board, designformats::specctra::CoordinateTransform* p_coordinate_transform, designformats::specctra::LayerStructure* p_layer_structure, java::util::Locale p_locale) {
+bool Network::read_net_scope(designformats::specctra::Scanner* p_scanner, designformats::specctra::NetList* p_net_list, board::RoutingBoard* p_board, designformats::specctra::CoordinateTransform* p_coordinate_transform, designformats::specctra::LayerStructure* p_layer_structure, java::util::Locale p_locale, designformats::specctra::ReadScopeParameter* p_par) {
     java::lang::Object* next_token = nullptr;
     try {
     (java::fr_assign(next_token, p_scanner->next_token()));
@@ -397,15 +429,15 @@ bool Network::read_net_scope(designformats::specctra::Scanner* p_scanner, design
             while (it->hasNext()) {
                     designformats::specctra::Rule* curr_ob = java::narrow<designformats::specctra::Rule*>(java::narrow<designformats::specctra::Rule*>(it->next()));
                     if ((java::narrow<designformats::specctra::Rule_WidthRule*>(curr_ob) != nullptr)) {
-                        rules::NetClass* default_net_rule = java::narrow<rules::NetClass*>(p_board->rules->get_default_net_class());
                         double wire_width = java::fr_num(java::narrow<designformats::specctra::Rule_WidthRule*>(curr_ob)->value);
                         int32_t trace_halfwidth = java::fr_num(static_cast<int32_t>(java::lang::Math::round((p_coordinate_transform->dsn_to_board(wire_width) / 2))));
-                        rules::NetClass* net_rule = java::narrow<rules::NetClass*>(p_board->rules->net_classes->find(trace_halfwidth, java::fr_num(default_net_rule->get_trace_clearance_class()), java::narrow<rules::ViaRule*>(default_net_rule->get_via_rule())));
-                        if (java::fr_eq(net_rule, nullptr)) {
-                            (java::fr_assign(net_rule, p_board->rules->get_new_net_class(p_locale)));
-                        }
-                        net_rule->set_trace_half_width(java::fr_num(trace_halfwidth));
-                        board_net->set_class(java::narrow<rules::NetClass*>(net_rule));
+                        // Deferred: the net classes from (class ...) are not in
+                        // the board yet, and creating the default one here would
+                        // dereference a net class list that is still being built.
+                        p_par->deferred_width_net_names.append(curr_subnet->id->name);
+                        p_par->deferred_width_net_values.append(trace_halfwidth);
+                        std::cerr << "network: net [" << curr_subnet->id->name.toStdString()
+                                  << "] wants half width " << trace_halfwidth << ", deferred\n";
                     } else {
                         java::lang::System::out.println(QString::fromUtf8("\x4e\x65\x74\x77\x6f\x72\x6b\x2e\x72\x65\x61\x64\x5f\x6e\x65\x74\x5f\x73\x63\x6f\x70\x65\x3a\x20\x52\x75\x6c\x65\x20\x6e\x6f\x74\x20\x79\x65\x74\x20\x69\x6d\x70\x6c\x65\x6d\x65\x6e\x74\x65\x64", 48));
                     }
