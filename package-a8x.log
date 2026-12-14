@@ -1,0 +1,26 @@
++ echo '## a8x  minOS=14.0  mcpu=apple-a8'
+## a8x  minOS=14.0  mcpu=apple-a8
++ ls -la upstream/Release-iphoneos/freeRouting.app
+total 45560
+drwxr-xr-x  6 runner  staff       192 Dec 14 13:03 .
+drwxr-xr-x@ 4 runner  staff       128 Dec 14 13:03 ..
+-rwxr-xr-x  1 runner  staff  23315448 Dec 14 13:03 freeRouting
+-rw-r--r--  1 runner  staff      1310 Dec 14 13:03 Info.plist
+drwxr-xr-x  5 runner  staff       160 Dec 14 13:03 LaunchScreen.storyboardc
+-rw-r--r--  1 runner  staff         8 Dec 14 13:03 PkgInfo
++ find upstream/Release-iphoneos/freeRouting.app -maxdepth 2
++ head -40
+upstream/Release-iphoneos/freeRouting.app
+upstream/Release-iphoneos/freeRouting.app/freeRouting
+upstream/Release-iphoneos/freeRouting.app/LaunchScreen.storyboardc
+upstream/Release-iphoneos/freeRouting.app/LaunchScreen.storyboardc/01J-lp-oVM-view-Ze5-6b-2t3.nib
+upstream/Release-iphoneos/freeRouting.app/LaunchScreen.storyboardc/UIViewController-01J-lp-oVM.nib
+upstream/Release-iphoneos/freeRouting.app/LaunchScreen.storyboardc/Info.plist
+upstream/Release-iphoneos/freeRouting.app/Info.plist
+upstream/Release-iphoneos/freeRouting.app/PkgInfo
+  "CFBundleDisplayName" => "FR A8X+"
+  "CFBundleIdentifier" => "com.qibaoseven.freeRouting"
+  "MinimumOSVersion" => "14.0"
+        8  12-14-2026 13:03   Payload/freeRouting.app/PkgInfo
+---------                     -------
+ 23321708                     9 files
