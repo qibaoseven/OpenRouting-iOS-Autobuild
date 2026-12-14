@@ -1748,21 +1748,60 @@ void build_drills(const Snap& s, Maze& maze, int net)
             break;
         pitch *= 2;
     }
+    auto mcol = [&](int32_t x) {
+        int c = static_cast<int>((static_cast<int64_t>(x) - s.bx0) / pitch);
+        return std::min(mcols - 1, std::max(0, c));
+    };
+    auto mrow = [&](int32_t y) {
+        int r = static_cast<int>((static_cast<int64_t>(y) - s.by0) / pitch);
+        return std::min(mrows - 1, std::max(0, r));
+    };
     const bool mask_hit = mask_cache.snap == &s && mask_cache.generation == s.version
         && mask_cache.n_items == s.items.size() && mask_cache.via_r == s.via_r
         && mask_cache.via_clearance == s.via_clearance && mask_cache.pitch == pitch
         && mask_cache.mcols == mcols && mask_cache.mrows == mrows;
+    if (!mask_hit) {
+        mask_cache.mask.assign(static_cast<std::size_t>(mcols) * static_cast<std::size_t>(mrows), 0);
+        std::vector<char>& via_mask = mask_cache.mask;
+        auto mark_box = [&](int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
+            if (x1 < x0 || y1 < y0)
+                return;
+            int c0 = mcol(x0);
+            int c1 = mcol(x1);
+            int r0 = mrow(y0);
+            int r1 = mrow(y1);
+            for (int r = r0; r <= r1; ++r)
+                std::fill(via_mask.begin() + static_cast<std::ptrdiff_t>(r * mcols + c0),
+                    via_mask.begin() + static_cast<std::ptrdiff_t>(r * mcols + c1 + 1), 1);
+        };
+        for (std::size_t i = 0; i < s.items.size(); ++i) {
+            const SnapItem& it = s.items[i];
+            if (it.kind == Kind::Plane || it.kind == Kind::Other)
+                continue;
+            if (it.kind == Kind::Trace && it.corners.size() >= 2) {
+                int need = s.via_r + item_half_width(s, it.net, it.layer0) + pair_clearance(s, s.via_clearance, it.clearance, it.layer0);
+                for (std::size_t k = 1; k < it.corners.size(); ++k) {
+                    const IPt& c = it.corners[k - 1];
+                    const IPt& d = it.corners[k];
+                    mark_box(std::min(c.x, d.x) - need, std::min(c.y, d.y) - need, std::max(c.x, d.x) + need, std::max(c.y, d.y) + need);
+                }
+            } else if (it.kind == Kind::Pin || it.kind == Kind::Via || it.kind == Kind::Keepout || it.kind == Kind::ViaKeepout) {
+                int pad = s.via_r + pair_clearance(s, s.via_clearance, it.clearance, it.layer0);
+                mark_box(it.box.x0 - pad, it.box.y0 - pad, it.box.x1 + pad, it.box.y1 + pad);
+            }
+        }
+        mask_cache.snap = &s;
+        mask_cache.generation = s.version;
+        mask_cache.n_items = s.items.size();
+        mask_cache.via_r = s.via_r;
+        mask_cache.via_clearance = s.via_clearance;
+        mask_cache.pitch = pitch;
+        mask_cache.mcols = mcols;
+        mask_cache.mrows = mrows;
+    }
     const std::vector<char>& via_mask = mask_cache.mask;
-    auto mrow_hit = [&](int32_t y) {
-        int r = static_cast<int>((static_cast<int64_t>(y) - s.by0) / pitch);
-        return std::min(mrows - 1, std::max(0, r));
-    };
-    auto mcol_hit = [&](int32_t x) {
-        int c = static_cast<int>((static_cast<int64_t>(x) - s.bx0) / pitch);
-        return std::min(mcols - 1, std::max(0, c));
-    };
     auto mask_blocked = [&](int32_t x, int32_t y) {
-        return via_mask[static_cast<std::size_t>(mrow_hit(y) * mcols + mcol_hit(x))] != 0;
+        return via_mask[static_cast<std::size_t>(mrow(y) * mcols + mcol(x))] != 0;
     };
     std::vector<int> stamp(maze.rooms.size(), 0);
     int mark = 1;
