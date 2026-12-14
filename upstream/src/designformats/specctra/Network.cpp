@@ -142,10 +142,15 @@ bool Network::read_scope(designformats::specctra::ReadScopeParameter* p_par) {
             }
         }
     }
+    std::cerr << "network: scope read, inserting via infos\n";
     this->insert_via_infos(via_infos, java::narrow<board::RoutingBoard*>(p_par->board_handling->get_routing_board()), java::fr_num(p_par->via_at_smd_allowed));
+    std::cerr << "network: inserting via rules\n";
     this->insert_via_rules(via_rules, java::narrow<board::BasicBoard*>(p_par->board_handling->get_routing_board()));
+    std::cerr << "network: inserting net classes\n";
     this->insert_net_classes(classes, java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
+    std::cerr << "network: inserting class pairs\n";
     this->insert_class_pairs(class_class_list, java::narrow<designformats::specctra::ReadScopeParameter*>(p_par));
+    std::cerr << "network: insert stages done\n";
     if (p_par->board_handling->get_routing_board()->library->packages == nullptr) {
         // (library can appear after (network; the packages are created there.
         // Insert the placements once the whole file has been read instead of
@@ -299,6 +304,7 @@ bool Network::read_net_scope(designformats::specctra::Scanner* p_scanner, design
         return java::fr_num(false);
     }
     QString net_name = java::as_string(next_token);
+    std::cerr << "network: net [" << net_name.toStdString() << "]\n";
     int32_t subnet_number = java::fr_num(1);
     try {
     (java::fr_assign(next_token, p_scanner->next_token()));

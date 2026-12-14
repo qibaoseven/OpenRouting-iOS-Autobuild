@@ -1,3 +1,4 @@
+#include <iostream>
 #include "designformats/specctra/ScopeKeyword.h"
 #include "designformats/specctra/fr_package.h"
 #include "rules/BoardRules.h"
@@ -99,6 +100,9 @@ bool ScopeKeyword::read_scope(designformats::specctra::ReadScopeParameter* p_par
             designformats::specctra::ScopeKeyword* next_scope = nullptr;
             if ((java::narrow<designformats::specctra::ScopeKeyword*>(next_token) != nullptr)) {
                 (java::fr_assign(next_scope, java::narrow<designformats::specctra::ScopeKeyword*>(next_token)));
+                // Unbuffered so the line survives if the read crashes on a
+                // malformed board: the last scope printed is the one that died.
+                std::cerr << "dsn: reading scope [" << java::narrow<designformats::specctra::ScopeKeyword*>(next_token)->get_name().toStdString() << "]\n";
                 if (!next_scope->read_scope(java::narrow<designformats::specctra::ReadScopeParameter*>(p_par))) {
                     return java::fr_num(false);
                 }
