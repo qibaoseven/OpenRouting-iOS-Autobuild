@@ -1716,51 +1716,53 @@ void build_drills(const Snap& s, Maze& maze, int net)
         int row = std::min(rows - 1, std::max(0, static_cast<int>(((static_cast<int64_t>(y - s.by0) * rows) / std::max(1, s.by1 - s.by0)))));
         return row * cols + col;
     };
-    const int pitch = std::max(50, s.via_r / 2);
-    int mcols = static_cast<int>((span_x + pitch - 1) / pitch) + 1;
-    int mrows = static_cast<int>((span_y + pitch - 1) / pitch) + 1;
-    if (mcols < 1)
-        mcols = 1;
-    if (mrows < 1)
-        mrows = 1;
-    std::vector<char> via_mask(static_cast<std::size_t>(mcols * mrows), 0);
-    auto mcol = [&](int32_t x) {
-        int c = static_cast<int>((static_cast<int64_t>(x - s.bx0)) / pitch);
-        return std::min(mcols - 1, std::max(0, c));
+    // The blocked-via mask is a dense board-sized bitmap. A 100 mm board in
+    // 0.1 um units is 1e6 x 1e6, so at pitch 50 that was 20001 x 20001 cells
+    // (400 MB) - and build_drills runs for every route_pair() attempt, so the
+    // buffer was allocated and zeroed thousands of times. On the iPad that is
+    // what looked like a hang. Bound the grid, and reuse it while the board
+    // underneath stays unchanged.
+    struct ViaMaskCache {
+        const Snap* snap = nullptr;
+        int generation = -1;
+        std::size_t n_items = 0;
+        int via_r = 0;
+        int via_clearance = 0;
+        int pitch = 0;
+        int mcols = 1;
+        int mrows = 1;
+        std::vector<char> mask;
     };
-    auto mrow = [&](int32_t y) {
-        int r = static_cast<int>((static_cast<int64_t>(y - s.by0)) / pitch);
+    static ViaMaskCache mask_cache;
+    int pitch = std::max(50, s.via_r / 2);
+    int mcols = 1;
+    int mrows = 1;
+    for (;;) {
+        mcols = static_cast<int>((span_x + pitch - 1) / pitch) + 1;
+        mrows = static_cast<int>((span_y + pitch - 1) / pitch) + 1;
+        if (mcols < 1)
+            mcols = 1;
+        if (mrows < 1)
+            mrows = 1;
+        if (static_cast<int64_t>(mcols) * static_cast<int64_t>(mrows) <= (static_cast<int64_t>(1) << 24))
+            break;
+        pitch *= 2;
+    }
+    const bool mask_hit = mask_cache.snap == &s && mask_cache.generation == s.version
+        && mask_cache.n_items == s.items.size() && mask_cache.via_r == s.via_r
+        && mask_cache.via_clearance == s.via_clearance && mask_cache.pitch == pitch
+        && mask_cache.mcols == mcols && mask_cache.mrows == mrows;
+    const std::vector<char>& via_mask = mask_cache.mask;
+    auto mrow_hit = [&](int32_t y) {
+        int r = static_cast<int>((static_cast<int64_t>(y) - s.by0) / pitch);
         return std::min(mrows - 1, std::max(0, r));
     };
-    auto mark_box = [&](int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
-        if (x1 < x0 || y1 < y0)
-            return;
-        int c0 = mcol(x0);
-        int c1 = mcol(x1);
-        int r0 = mrow(y0);
-        int r1 = mrow(y1);
-        for (int r = r0; r <= r1; ++r)
-            std::fill(via_mask.begin() + static_cast<std::ptrdiff_t>(r * mcols + c0),
-                via_mask.begin() + static_cast<std::ptrdiff_t>(r * mcols + c1 + 1), 1);
+    auto mcol_hit = [&](int32_t x) {
+        int c = static_cast<int>((static_cast<int64_t>(x) - s.bx0) / pitch);
+        return std::min(mcols - 1, std::max(0, c));
     };
-    for (std::size_t i = 0; i < s.items.size(); ++i) {
-        const SnapItem& it = s.items[i];
-        if (it.kind == Kind::Plane || it.kind == Kind::Other)
-            continue;
-        if (it.kind == Kind::Trace && it.corners.size() >= 2) {
-            int need = s.via_r + item_half_width(s, it.net, it.layer0) + pair_clearance(s, s.via_clearance, it.clearance, it.layer0);
-            for (std::size_t k = 1; k < it.corners.size(); ++k) {
-                const IPt& c = it.corners[k - 1];
-                const IPt& d = it.corners[k];
-                mark_box(std::min(c.x, d.x) - need, std::min(c.y, d.y) - need, std::max(c.x, d.x) + need, std::max(c.y, d.y) + need);
-            }
-        } else if (it.kind == Kind::Pin || it.kind == Kind::Via || it.kind == Kind::Keepout || it.kind == Kind::ViaKeepout) {
-            int pad = s.via_r + pair_clearance(s, s.via_clearance, it.clearance, it.layer0);
-            mark_box(it.box.x0 - pad, it.box.y0 - pad, it.box.x1 + pad, it.box.y1 + pad);
-        }
-    }
     auto mask_blocked = [&](int32_t x, int32_t y) {
-        return via_mask[static_cast<std::size_t>(mrow(y) * mcols + mcol(x))] != 0;
+        return via_mask[static_cast<std::size_t>(mrow_hit(y) * mcols + mcol_hit(x))] != 0;
     };
     std::vector<int> stamp(maze.rooms.size(), 0);
     int mark = 1;
