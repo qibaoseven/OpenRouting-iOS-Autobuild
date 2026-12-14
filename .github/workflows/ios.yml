@@ -194,8 +194,8 @@ jobs:
           cp -R "$APP" Payload/
           # An unsigned ipa is just Payload/<name>.app zipped up; exportArchive
           # would try to sign it and fail without a certificate.
-          zip -qry out/freeRouting-1.6-$SLUG.ipa Payload
-          unzip -l out/freeRouting-1.6-$SLUG.ipa | tail -3 | tee -a package-$SLUG.log
+          zip -qry out/freeRouting-2.0-$SLUG.ipa Payload
+          unzip -l out/freeRouting-2.0-$SLUG.ipa | tail -3 | tee -a package-$SLUG.log
           ls -la out
 
       # artifacts upload silently dropped the .ipa (logs made it through), so a
@@ -237,10 +237,10 @@ jobs:
           {
             echo "| file | min iOS | -mcpu | oldest device |"
             echo "| --- | --- | --- | --- |"
-            echo "| freeRouting-1.6-a8x.ipa | 14.0 | apple-a8 | iPad Air 2 / mini 4 / iPad 5 / iPhone 6s-7-SE1 |"
-            echo "| freeRouting-1.6-ios17.ipa | 17.0 | apple-a12 | iPhone XS / XR, iPad 6-7 |"
-            echo "| freeRouting-1.6-ios26.ipa | 26.0 | apple-a12 | iPad 8 / iPhone 11 |"
-            echo "| freeRouting-1.6-m4.ipa | 17.0 | apple-m4 | iPad Pro M4 |"
+            echo "| freeRouting-2.0-a8x.ipa | 14.0 | apple-a8 | iPad Air 2 / mini 4 / iPad 5 / iPhone 6s-7-SE1 |"
+            echo "| freeRouting-2.0-ios17.ipa | 17.0 | apple-a12 | iPhone XS / XR, iPad 6-7 |"
+            echo "| freeRouting-2.0-ios26.ipa | 26.0 | apple-a12 | iPad 8 / iPhone 11 |"
+            echo "| freeRouting-2.0-m4.ipa | 17.0 | apple-m4 | iPad Pro M4 |"
             echo
             echo "Bundle ids: the base tier keeps com.qibaoseven.freeRouting (in-place"
             echo "upgrade of 1.5); the others are suffixed so all four can live together."

@@ -204,8 +204,10 @@ private:
             if (ev == QLatin1String("ses_written"))
                 result_->setText(QStringLiteral("已写入\n") + msg);
             // User input stays blocked by the disabled buttons, so pumping here
-            // only repaints.
-            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+            // only repaints. Qt on iOS cannot serve ExcludeUserInputEvents
+            // (QIOSEventDispatcher is a CFRunLoop) and warns on every call, which
+            // buried the log - plain processEvents() is the same thing there.
+            QCoreApplication::processEvents();
         });
 
         int rc = 1;
