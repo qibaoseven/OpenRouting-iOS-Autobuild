@@ -18,6 +18,10 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+# Hosted macOS runners have been short of capacity since Nov 2026: a job can sit
+# in the queue and then be dropped with "not acquired by Runner of type hosted"
+# without ever starting. When that happens, re-trigger; nothing is cached to lose.
+
 env:
   # Unrouted board: fanout and routing passes actually have work to do, so the
   # progress stream carries real numbers instead of zeros.
