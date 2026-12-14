@@ -1,0 +1,50 @@
+dsn: reading scope [parser]
+dsn: reading scope [resolution]
+dsn: reading scope [structure]
+dsn: reading scope [placement]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [library]
+dsn: reading scope [network]
+network: net [+5V]
+network: net [COIL1_N]
+network: net [COIL2_N]
+network: net [/MAINS/COM1]
+network: net [/MAINS/COM2]
+network: net [/MAINS/NO2]
+network: net [/MAINS/NC2]
+network: net [/MAINS/NO1]
+network: net [/MAINS/NC1]
+network: scope read, inserting via infos
+network: inserting via rules
+network: inserting net classes
+net class: [kicad_default] begin
+net class: appending to board rules
+net class: appended, board class=ok
+net class: applying rules
+net class: rules done
+net class: creating default via infos
+net class: creating via rule
+net class: via rule done
+net class: [kicad_default] done
+net class: [MAINS] begin
+net class: appending to board rules
+net class: appended, board class=ok
+net class: applying rules
+net class: rules done
+net class: creating default via infos
+net class: creating via rule
+net class: via rule done
+net class: [MAINS] done
+network: inserting class pairs
+network: insert stages done
+insert_component: J1 lib=PinHeader_1x03_P2.54mm_Vertical pins=0
+insert_component: J2 lib=TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal pins=0
+insert_component: K2 lib=Relay_SPDT_Omron-G5Q-1 pins=0
+insert_component: K1 lib=Relay_SPDT_Omron-G5Q-1 pins=0
+dsn: reading scope [wiring]
+autoroute done
+wrote ../testdata/Creepage-relay-slot-garland.ses
+incompletes 0
+clearance 0

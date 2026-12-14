@@ -1,0 +1,366 @@
+## plain run
+dsn: reading scope [parser]
+dsn: reading scope [resolution]
+dsn: reading scope [structure]
+dsn: reading scope [placement]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [network]
+network: net [GND]
+network: net [3V3]
+network: net [VBUS]
+network: net [VSYS]
+network: net [ANTB]
+network: net [GATE]
+network: net [ANTA]
+network: net [BATP]
+network: net [SCL]
+network: net [SDA]
+network: net [ADC]
+network: net [BAT]
+network: net [EN]
+network: net [RX]
+network: net [RXP]
+network: net [VMID]
+network: net [XTAL1]
+network: net [XTAL2]
+network: net [CC1]
+network: net [CC2]
+network: net [CHRG]
+network: net [IO0]
+network: net [IO13]
+network: net [IO15]
+network: net [IO2]
+network: net [IRQ]
+network: net [LED1A]
+network: net [LED2A]
+network: net [LED3A]
+network: net [PROG]
+network: net [Q2B]
+network: net [RST]
+network: net [RSTPD]
+network: net [RXD]
+network: net [STDBY]
+network: net [SW3]
+network: net [TX1]
+network: net [TX2]
+network: net [TXD]
+network: net [IO16]
+network: scope read, inserting via infos
+network: inserting via rules
+network: inserting net classes
+network: inserting class pairs
+network: insert stages done
+network: package library not read yet, deferring components
+dsn: reading scope [library]
+dsn: inserting deferred components now that the library is known
+insert_compoments: ANT1 has no footprint (empty package name), skipped
+insert_compoments: ANT2 has no footprint (empty package name), skipped
+insert_component: C14 lib=C_0805_2012Metric pins=0
+insert_component: C15 lib=C_0805_2012Metric pins=0
+insert_component: C16 lib=C_0805_2012Metric pins=0
+insert_component: C17 lib=C_0805_2012Metric pins=0
+insert_component: C18 lib=C_0805_2012Metric pins=0
+insert_component: C1 lib=C_1206_3216Metric pins=0
+insert_component: C10 lib=C_1206_3216Metric pins=0
+insert_component: C11 lib=C_1206_3216Metric pins=0
+insert_component: C12 lib=C_1206_3216Metric pins=0
+insert_component: C13 lib=C_1206_3216Metric pins=0
+insert_component: C19 lib=C_1206_3216Metric pins=0
+insert_component: C2 lib=C_1206_3216Metric pins=0
+insert_component: C20 lib=C_1206_3216Metric pins=0
+insert_component: C21 lib=C_1206_3216Metric pins=0
+insert_component: C22 lib=C_1206_3216Metric pins=0
+insert_component: C3 lib=C_1206_3216Metric pins=0
+insert_component: C4 lib=C_1206_3216Metric pins=0
+insert_component: C5 lib=C_1206_3216Metric pins=0
+insert_component: C6 lib=C_1206_3216Metric pins=0
+insert_component: C7 lib=C_1206_3216Metric pins=0
+insert_component: C8 lib=C_1206_3216Metric pins=0
+insert_component: C9 lib=C_1206_3216Metric pins=0
+insert_component: Y1 lib=Crystal_SMD_3225-4Pin_3.2x2.5mm pins=0
+insert_component: D1 lib=D_SMB pins=0
+insert_component: U1 lib=ESP-12E pins=0
+insert_component: F1 lib=Fuse_1206_3216Metric pins=0
+insert_component: U2 lib=HVQFN-40-1EP_6x6mm_P0.5mm_EP4.1x4.1mm pins=0
+insert_component: D2 lib=LED_0805_2012Metric pins=0
+insert_component: D3 lib=LED_0805_2012Metric pins=0
+insert_component: D4 lib=LED_0805_2012Metric pins=0
+insert_component: L2 lib=L_0805_2012Metric pins=0
+insert_component: L3 lib=L_0805_2012Metric pins=0
+insert_component: L1 lib=L_Bourns_SRN6045TA pins=0
+insert_component: H1 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: H2 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: H3 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: H4 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: J4 lib=PinHeader_1x02_P2.54mm_Vertical pins=0
+insert_component: J2 lib=PinHeader_1x05_P2.54mm_Vertical pins=0
+insert_component: J3 lib=PinSocket_1x04_P2.54mm_Vertical pins=0
+insert_component: R1 lib=R_1206_3216Metric pins=0
+insert_component: R10 lib=R_1206_3216Metric pins=0
+insert_component: R11 lib=R_1206_3216Metric pins=0
+insert_component: R12 lib=R_1206_3216Metric pins=0
+insert_component: R13 lib=R_1206_3216Metric pins=0
+insert_component: R14 lib=R_1206_3216Metric pins=0
+insert_component: R15 lib=R_1206_3216Metric pins=0
+insert_component: R16 lib=R_1206_3216Metric pins=0
+insert_component: R17 lib=R_1206_3216Metric pins=0
+insert_component: R18 lib=R_1206_3216Metric pins=0
+insert_component: R19 lib=R_1206_3216Metric pins=0
+insert_component: R2 lib=R_1206_3216Metric pins=0
+insert_component: R3 lib=R_1206_3216Metric pins=0
+insert_component: R4 lib=R_1206_3216Metric pins=0
+insert_component: R5 lib=R_1206_3216Metric pins=0
+insert_component: R6 lib=R_1206_3216Metric pins=0
+insert_component: R7 lib=R_1206_3216Metric pins=0
+insert_component: R8 lib=R_1206_3216Metric pins=0
+insert_component: R9 lib=R_1206_3216Metric pins=0
+insert_component: U3 lib=SOIC-8_3.9x4.9mm_P1.27mm pins=0
+insert_component: Q1 lib=SOT-23 pins=0
+insert_component: Q2 lib=SOT-23 pins=0
+insert_component: U4 lib=SOT-23-6 pins=0
+insert_component: SW1 lib=SW_Push_1P1T_NO_CK_PTS125Sx43PSMTR pins=0
+insert_component: J1 lib=USB_C_Receptacle_HRO_TYPE-C-31-M-12 pins=0
+{"event":"start","stage":"session","pass":1,"total":null,"unrouted":0,"percent":null,"elapsed_seconds":0.000}
+{"event":"stage_start","stage":"routing","pass":1,"total":145,"unrouted":145,"percent":0.0,"elapsed_seconds":0.001}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.001,"message":"nets_left 39 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.029,"message":"nets_left 24 routed 13 ripped 1 failed 2"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.031,"message":"nets_left 23 routed 14 ripped 1 failed 2"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.033,"message":"nets_left 22 routed 15 ripped 1 failed 2"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.053,"message":"nets_left 12 routed 24 ripped 1 failed 3"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.053,"message":"nets_left 11 routed 25 ripped 1 failed 3"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.054,"message":"nets_left 10 routed 26 ripped 1 failed 3"}
+{"event":"net","stage":"routing","pass":1,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.054,"message":"nets_left 9 routed 27 ripped 1 failed 3"}
+{"event":"pass_end","stage":"routing","pass":1,"total":145,"unrouted":115,"percent":20.7,"elapsed_seconds":0.181}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.182,"message":"nets_left 22 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.188,"message":"nets_left 22 routed 1 ripped 1 failed 0"}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.192,"message":"nets_left 21 routed 2 ripped 1 failed 0"}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.195,"message":"nets_left 20 routed 3 ripped 1 failed 0"}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.198,"message":"nets_left 19 routed 4 ripped 1 failed 0"}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.227,"message":"nets_left 11 routed 10 ripped 2 failed 2"}
+{"event":"net","stage":"routing","pass":2,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.282,"message":"nets_left 1 routed 17 ripped 4 failed 6"}
+{"event":"pass_end","stage":"routing","pass":2,"total":145,"unrouted":104,"percent":28.3,"elapsed_seconds":0.332}
+{"event":"net","stage":"routing","pass":3,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.332,"message":"nets_left 17 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":3,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.336,"message":"nets_left 16 routed 1 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":3,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.340,"message":"nets_left 15 routed 2 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":3,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.411,"message":"nets_left 8 routed 9 ripped 4 failed 1"}
+{"event":"pass_end","stage":"routing","pass":3,"total":145,"unrouted":97,"percent":33.1,"elapsed_seconds":0.468}
+{"event":"net","stage":"routing","pass":4,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.469,"message":"nets_left 15 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":4,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.469,"message":"nets_left 14 routed 1 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":4,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.478,"message":"nets_left 13 routed 2 ripped 1 failed 0"}
+{"event":"net","stage":"routing","pass":4,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.567,"message":"nets_left 6 routed 6 ripped 6 failed 3"}
+{"event":"pass_end","stage":"routing","pass":4,"total":145,"unrouted":96,"percent":33.8,"elapsed_seconds":0.654}
+{"event":"net","stage":"routing","pass":5,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.655,"message":"nets_left 13 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":5,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.894,"message":"nets_left 5 routed 8 ripped 4 failed 1"}
+{"event":"pass_end","stage":"routing","pass":5,"total":145,"unrouted":92,"percent":36.6,"elapsed_seconds":0.928}
+{"event":"net","stage":"routing","pass":6,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":0.928,"message":"nets_left 13 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":6,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.019,"message":"nets_left 3 routed 5 ripped 4 failed 5"}
+{"event":"pass_end","stage":"routing","pass":6,"total":145,"unrouted":91,"percent":37.2,"elapsed_seconds":1.042}
+{"event":"net","stage":"routing","pass":7,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.042,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":7,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.316,"message":"nets_left 3 routed 5 ripped 4 failed 4"}
+{"event":"pass_end","stage":"routing","pass":7,"total":145,"unrouted":90,"percent":37.9,"elapsed_seconds":1.333}
+{"event":"net","stage":"routing","pass":8,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.334,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":8,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.420,"message":"nets_left 3 routed 4 ripped 4 failed 5"}
+{"event":"pass_end","stage":"routing","pass":8,"total":145,"unrouted":90,"percent":37.9,"elapsed_seconds":1.437}
+{"event":"net","stage":"routing","pass":9,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.437,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":9,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":1.515,"message":"nets_left 3 routed 4 ripped 4 failed 5"}
+{"event":"pass_end","stage":"routing","pass":9,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":8.514}
+{"event":"net","stage":"routing","pass":10,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":8.520,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":10,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":8.671,"message":"nets_left 3 routed 3 ripped 3 failed 6"}
+{"event":"pass_end","stage":"routing","pass":10,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":8.699}
+{"event":"net","stage":"routing","pass":11,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":8.700,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":11,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":8.835,"message":"nets_left 3 routed 3 ripped 3 failed 6"}
+{"event":"pass_end","stage":"routing","pass":11,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":15.530}
+{"event":"net","stage":"routing","pass":12,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.536,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":12,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.648,"message":"nets_left 3 routed 3 ripped 3 failed 6"}
+{"event":"pass_end","stage":"routing","pass":12,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":15.668}
+{"event":"net","stage":"routing","pass":13,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.669,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":13,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.788,"message":"nets_left 3 routed 3 ripped 3 failed 6"}
+{"event":"pass_end","stage":"routing","pass":13,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":15.808}
+{"event":"net","stage":"routing","pass":14,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.809,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":14,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.926,"message":"nets_left 3 routed 3 ripped 3 failed 6"}
+{"event":"pass_end","stage":"routing","pass":14,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":15.946}
+{"event":"net","stage":"routing","pass":15,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":15.947,"message":"nets_left 11 routed 0 ripped 0 failed 0"}
+{"event":"net","stage":"routing","pass":15,"total":null,"unrouted":-1,"percent":null,"elapsed_seconds":16.071,"message":"nets_left 3 routed 3 ripped 3 failed 6"}
+{"event":"pass_end","stage":"routing","pass":15,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":16.098}
+{"event":"stage_end","stage":"routing","pass":15,"total":145,"unrouted":89,"percent":38.6,"elapsed_seconds":16.098}
+{"event":"pass_end","stage":"optimizer","pass":1,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":61.274}
+{"event":"pass_end","stage":"optimizer","pass":2,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":107.152}
+{"event":"pass_end","stage":"optimizer","pass":3,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":153.046}
+{"event":"pass_end","stage":"optimizer","pass":4,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":199.663}
+{"event":"pass_end","stage":"optimizer","pass":5,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":257.941}
+{"event":"stage_end","stage":"optimizer","pass":5,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":257.941}
+{"event":"done","stage":"session","pass":16,"total":145,"unrouted":88,"percent":39.3,"elapsed_seconds":257.963,"message":"complete"}
+autoroute done
+wrote testdata/OpenStu_v11_unrouted.ses
+{"event":"ses_written","stage":"output","pass":0,"total":null,"unrouted":0,"percent":null,"elapsed_seconds":257.974,"message":"testdata/OpenStu_v11_unrouted.ses"}
+## under gdb
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+dsn: reading scope [parser]
+dsn: reading scope [resolution]
+dsn: reading scope [structure]
+dsn: reading scope [placement]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [component]
+dsn: reading scope [network]
+network: net [GND]
+network: net [3V3]
+network: net [VBUS]
+network: net [VSYS]
+network: net [ANTB]
+network: net [GATE]
+network: net [ANTA]
+network: net [BATP]
+network: net [SCL]
+network: net [SDA]
+network: net [ADC]
+network: net [BAT]
+network: net [EN]
+network: net [RX]
+network: net [RXP]
+network: net [VMID]
+network: net [XTAL1]
+network: net [XTAL2]
+network: net [CC1]
+network: net [CC2]
+network: net [CHRG]
+network: net [IO0]
+network: net [IO13]
+network: net [IO15]
+network: net [IO2]
+network: net [IRQ]
+network: net [LED1A]
+network: net [LED2A]
+network: net [LED3A]
+network: net [PROG]
+network: net [Q2B]
+network: net [RST]
+network: net [RSTPD]
+network: net [RXD]
+network: net [STDBY]
+network: net [SW3]
+network: net [TX1]
+network: net [TX2]
+network: net [TXD]
+network: net [IO16]
+network: scope read, inserting via infos
+network: inserting via rules
+network: inserting net classes
+network: inserting class pairs
+network: insert stages done
+network: package library not read yet, deferring components
+dsn: reading scope [library]
+dsn: inserting deferred components now that the library is known
+insert_compoments: ANT1 has no footprint (empty package name), skipped
+insert_compoments: ANT2 has no footprint (empty package name), skipped
+insert_component: C14 lib=C_0805_2012Metric pins=0
+insert_component: C15 lib=C_0805_2012Metric pins=0
+insert_component: C16 lib=C_0805_2012Metric pins=0
+insert_component: C17 lib=C_0805_2012Metric pins=0
+insert_component: C18 lib=C_0805_2012Metric pins=0
+insert_component: C1 lib=C_1206_3216Metric pins=0
+insert_component: C10 lib=C_1206_3216Metric pins=0
+insert_component: C11 lib=C_1206_3216Metric pins=0
+insert_component: C12 lib=C_1206_3216Metric pins=0
+insert_component: C13 lib=C_1206_3216Metric pins=0
+insert_component: C19 lib=C_1206_3216Metric pins=0
+insert_component: C2 lib=C_1206_3216Metric pins=0
+insert_component: C20 lib=C_1206_3216Metric pins=0
+insert_component: C21 lib=C_1206_3216Metric pins=0
+insert_component: C22 lib=C_1206_3216Metric pins=0
+insert_component: C3 lib=C_1206_3216Metric pins=0
+insert_component: C4 lib=C_1206_3216Metric pins=0
+insert_component: C5 lib=C_1206_3216Metric pins=0
+insert_component: C6 lib=C_1206_3216Metric pins=0
+insert_component: C7 lib=C_1206_3216Metric pins=0
+insert_component: C8 lib=C_1206_3216Metric pins=0
+insert_component: C9 lib=C_1206_3216Metric pins=0
+insert_component: Y1 lib=Crystal_SMD_3225-4Pin_3.2x2.5mm pins=0
+insert_component: D1 lib=D_SMB pins=0
+insert_component: U1 lib=ESP-12E pins=0
+insert_component: F1 lib=Fuse_1206_3216Metric pins=0
+insert_component: U2 lib=HVQFN-40-1EP_6x6mm_P0.5mm_EP4.1x4.1mm pins=0
+insert_component: D2 lib=LED_0805_2012Metric pins=0
+insert_component: D3 lib=LED_0805_2012Metric pins=0
+insert_component: D4 lib=LED_0805_2012Metric pins=0
+insert_component: L2 lib=L_0805_2012Metric pins=0
+insert_component: L3 lib=L_0805_2012Metric pins=0
+insert_component: L1 lib=L_Bourns_SRN6045TA pins=0
+insert_component: H1 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: H2 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: H3 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: H4 lib=MountingHole_3.2mm_M3 pins=0
+insert_component: J4 lib=PinHeader_1x02_P2.54mm_Vertical pins=0
+insert_component: J2 lib=PinHeader_1x05_P2.54mm_Vertical pins=0
+insert_component: J3 lib=PinSocket_1x04_P2.54mm_Vertical pins=0
+insert_component: R1 lib=R_1206_3216Metric pins=0
+insert_component: R10 lib=R_1206_3216Metric pins=0
+insert_component: R11 lib=R_1206_3216Metric pins=0
+insert_component: R12 lib=R_1206_3216Metric pins=0
+insert_component: R13 lib=R_1206_3216Metric pins=0
+insert_component: R14 lib=R_1206_3216Metric pins=0
+insert_component: R15 lib=R_1206_3216Metric pins=0
+insert_component: R16 lib=R_1206_3216Metric pins=0
+insert_component: R17 lib=R_1206_3216Metric pins=0
+insert_component: R18 lib=R_1206_3216Metric pins=0
+insert_component: R19 lib=R_1206_3216Metric pins=0
+insert_component: R2 lib=R_1206_3216Metric pins=0
+insert_component: R3 lib=R_1206_3216Metric pins=0
+insert_component: R4 lib=R_1206_3216Metric pins=0
+insert_component: R5 lib=R_1206_3216Metric pins=0
+insert_component: R6 lib=R_1206_3216Metric pins=0
+insert_component: R7 lib=R_1206_3216Metric pins=0
+insert_component: R8 lib=R_1206_3216Metric pins=0
+insert_component: R9 lib=R_1206_3216Metric pins=0
+insert_component: U3 lib=SOIC-8_3.9x4.9mm_P1.27mm pins=0
+insert_component: Q1 lib=SOT-23 pins=0
+insert_component: Q2 lib=SOT-23 pins=0
+insert_component: U4 lib=SOT-23-6 pins=0
+insert_component: SW1 lib=SW_Push_1P1T_NO_CK_PTS125Sx43PSMTR pins=0
+insert_component: J1 lib=USB_C_Receptacle_HRO_TYPE-C-31-M-12 pins=0
+autoroute done
+wrote testdata/OpenStu_v11_unrouted.ses
+[Inferior 1 (process 6405) exited normally]
+No stack.
+No registers.
+No frame selected.
+No symbol "p_location" in current context.
