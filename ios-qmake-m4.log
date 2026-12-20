@@ -1,0 +1,13 @@
+Info: creating stash file /Users/runner/work/OpenRouting-iOS-Autobuild/OpenRouting-iOS-Autobuild/upstream/.qmake.stash
+Project MESSAGE: ios: min 17.0, mcpu apple-m4
+Project WARNING: Qt has only been tested with version 18 of the platform SDK, you're using 26.
+Project WARNING: This is an unsupported configuration. You may experience build issues, and by using
+Project WARNING: the 26.5 SDK you are opting in to new features that Qt has not been prepared for.
+Project WARNING: Please downgrade the SDK you use to build your app to version 18, or configure
+Project WARNING: with CONFIG+=sdk_no_version_check when running qmake to silence this warning.
+Project MESSAGE: ios: min 17.0, mcpu apple-m4
+Project WARNING: Qt has only been tested with version 18 of the platform SDK, you're using 26.
+Project WARNING: This is an unsupported configuration. You may experience build issues, and by using
+Project WARNING: the 26.5 SDK you are opting in to new features that Qt has not been prepared for.
+Project WARNING: Please downgrade the SDK you use to build your app to version 18, or configure
+Project WARNING: with CONFIG+=sdk_no_version_check when running qmake to silence this warning.
