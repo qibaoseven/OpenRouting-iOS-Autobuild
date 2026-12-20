@@ -21,6 +21,7 @@ concurrency:
 # Hosted macOS runners have been short of capacity since Nov 2026: a job can sit
 # in the queue and then be dropped with "not acquired by Runner of type hosted"
 # without ever starting. When that happens, re-trigger; nothing is cached to lose.
+# Retry 2026-12-20: the last attempt died in GitHub's runner service (internal error).
 
 env:
   # Unrouted board: fanout and routing passes actually have work to do, so the
